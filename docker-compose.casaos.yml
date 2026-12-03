@@ -10,7 +10,7 @@ services:
     image: ghcr.io/lyte/phil-ament:latest
     container_name: phil-ament
     ports:
-      - target: 3000
+      - target: 7730
         published: "7720"
         protocol: tcp
     volumes:
@@ -26,7 +26,7 @@ services:
           description:
             en_US: Time zone, for example America/Edmonton.
       ports:
-        - container: "3000"
+        - container: "7730"
           description:
             en_US: Web UI. Published on the host as port 7720.
       volumes:
