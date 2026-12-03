@@ -1,4 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import Database from 'better-sqlite3';
+import { isRedirect } from '@sveltejs/kit';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -8,7 +10,11 @@ const dir = mkdtempSync(path.join(tmpdir(), 'philament-'));
 process.env.DATABASE_PATH = path.join(dir, 'phil-ament.db');
 process.env.PHILAMENT_RESET_AUTH = '0';
 
-import { disableAuth, enableAuth, isAuthEnabled, login, passwordMatches } from './auth';
+import { disableAuth, enableAuth, isAuthEnabled, login, passwordMatches, SESSION_COOKIE, sessionIsValid } from './auth';
+import { POST as loginPost } from '../../routes/api/auth/login/+server';
+import { POST as logoutPost } from '../../routes/api/auth/logout/+server';
+import { PATCH as patchSettings } from '../../routes/api/settings/+server';
+import { actions as loginActions } from '../../routes/login/+page.server';
 import { colorsFor, getCatalog } from './catalog';
 import { closeDb, getDb, getSqlite } from './db';
 import { exportInventory } from './export-data';
@@ -226,4 +232,139 @@ it('resets login when PHILAMENT_RESET_AUTH=1', () => {
 	process.env.PHILAMENT_RESET_AUTH = '0';
 	closeDb();
 	getDb();
+});
+
+it('turns login off when PHIL_DISABLE_LOGIN=1', () => {
+	enableAuth('password1');
+	process.env.PHIL_DISABLE_LOGIN = '1';
+	closeDb();
+	getDb();
+	expect(isAuthEnabled()).toBe(false);
+	expect(() => login('password1')).toThrow(HttpError);
+	process.env.PHIL_DISABLE_LOGIN = '0';
+	closeDb();
+	getDb();
+	expect(isAuthEnabled()).toBe(false);
+});
+
+it('turns login off with scripts/disable-login.mjs', () => {
+	enableAuth('password1');
+	const output = execFileSync(process.execPath, ['scripts/disable-login.mjs'], {
+		env: { ...process.env, DATABASE_PATH: process.env.DATABASE_PATH },
+		encoding: 'utf8'
+	});
+	expect(output).toContain('Login is off');
+	expect(isAuthEnabled()).toBe(false);
+	expect(() => login('password1')).toThrow(HttpError);
+});
+
+function cookieJar() {
+	const stored = new Map<string, { value: string; options: { secure?: boolean; maxAge?: number; path?: string } }>();
+	return {
+		stored,
+		cookies: {
+			get(name: string) {
+				const row = stored.get(name);
+				if (!row || row.options.maxAge === 0) return undefined;
+				return row.value;
+			},
+			set(name: string, value: string, options: { secure?: boolean; maxAge?: number; path?: string }) {
+				stored.set(name, { value, options });
+			},
+			delete(name: string, options: { secure?: boolean; maxAge?: number; path?: string }) {
+				stored.set(name, { value: '', options: { ...options, maxAge: 0 } });
+			},
+			getAll() {
+				return [];
+			},
+			serialize() {
+				return '';
+			}
+		}
+	};
+}
+
+function httpRequest(pathname: string, body: string, headers: Record<string, string>) {
+	const url = new URL(pathname, 'https://192.168.1.20:7720');
+	return new Request(url, { method: 'POST', headers, body });
+}
+
+it('enables login, signs in, rejects a wrong password, and logs out over plain HTTP', async () => {
+	const enableJar = cookieJar();
+	const enabled = await patchSettings({
+		request: httpRequest(
+			'/api/settings',
+			JSON.stringify({ authEnabled: true, password: 'password1' }),
+			{ 'content-type': 'application/json' }
+		),
+		cookies: enableJar.cookies
+	} as never);
+	expect(enabled.status).toBe(200);
+	expect(isAuthEnabled()).toBe(true);
+	const enabledCookie = enableJar.stored.get(SESSION_COOKIE);
+	expect(enabledCookie?.options.secure).toBe(false);
+	expect(sessionIsValid(enabledCookie?.value)).toBe(true);
+
+	const fresh = cookieJar();
+	const signedIn = await loginPost({
+		request: httpRequest('/api/auth/login', JSON.stringify({ password: 'password1' }), {
+			'content-type': 'application/json'
+		}),
+		cookies: fresh.cookies
+	} as never);
+	expect(signedIn.status).toBe(200);
+	const session = fresh.stored.get(SESSION_COOKIE);
+	expect(session?.options.secure).toBe(false);
+	expect(sessionIsValid(session?.value)).toBe(true);
+
+	const wrong = cookieJar();
+	const rejected = await loginPost({
+		request: httpRequest('/api/auth/login', JSON.stringify({ password: 'wrongpass' }), {
+			'content-type': 'application/json'
+		}),
+		cookies: wrong.cookies
+	} as never);
+	expect(rejected.status).toBe(401);
+	expect(await rejected.json()).toEqual({ error: 'Wrong password' });
+	expect(wrong.stored.has(SESSION_COOKIE)).toBe(false);
+
+	const formJar = cookieJar();
+	const formRequest = httpRequest('/login', new URLSearchParams({ password: 'password1' }).toString(), {
+		'content-type': 'application/x-www-form-urlencoded'
+	});
+	const action = loginActions.default;
+	if (!action) throw new Error('missing login action');
+	const formResult = await action({ request: formRequest, cookies: formJar.cookies } as never).then(
+		(result) => result,
+		(error: unknown) => {
+			if (isRedirect(error)) return error;
+			throw error;
+		}
+	);
+	expect(isRedirect(formResult)).toBe(true);
+	if (!isRedirect(formResult)) return;
+	expect(formResult.status).toBe(303);
+	expect(formResult.location).toBe('/');
+	expect(formJar.stored.get(SESSION_COOKIE)?.options.secure).toBe(false);
+
+	const behindHttps = cookieJar();
+	const secureLogin = await loginPost({
+		request: new Request('https://192.168.1.20:7720/api/auth/login', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', 'x-forwarded-proto': 'https' },
+			body: JSON.stringify({ password: 'password1' })
+		}),
+		cookies: behindHttps.cookies
+	} as never);
+	expect(secureLogin.status).toBe(200);
+	expect(behindHttps.stored.get(SESSION_COOKIE)?.options.secure).toBe(true);
+
+	const loggedOut = await logoutPost({
+		request: new Request('http://192.168.1.20:7720/api/auth/logout', { method: 'POST' }),
+		cookies: fresh.cookies
+	} as never);
+	expect(loggedOut.status).toBe(200);
+	expect(fresh.stored.get(SESSION_COOKIE)?.options.maxAge).toBe(0);
+	expect(fresh.stored.get(SESSION_COOKIE)?.options.secure).toBe(false);
+	expect(sessionIsValid(session?.value)).toBe(false);
 });

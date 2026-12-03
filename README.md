@@ -37,7 +37,35 @@ docker compose pull && docker compose up -d
 - Settings for appearance (system, light, or dark), basic or full materials, optional login, and CSV or JSON export.
 - Whole 1 kg rolls. The database still stores `roll_weight_g` as 1000.
 
-Login is off until you turn it on in Settings. The password is stored as a scrypt hash. If you forget it, see [Forgot the password](docs/install.md#forgot-the-password).
+Login is off until you turn it on in Settings. The password is stored as a scrypt hash. On a home network the site is plain HTTP, such as `http://192.168.1.20:7720`, and the session cookie is kept. Behind an HTTPS reverse proxy that sends `X-Forwarded-Proto: https`, the cookie is marked Secure.
+
+If you forget the password, or sign-in will not let you in, see [If you are locked out](#if-you-are-locked-out).
+
+## If you are locked out
+
+You do not need to edit the database. Either of these turns login off and clears the password. Open the site again, then turn login on in Settings if you still want a password.
+
+From a terminal on the machine that runs the container:
+
+```bash
+docker exec phil-ament node scripts/disable-login.mjs
+```
+
+That takes effect immediately. Use the name from `docker ps` if the container is not called `phil-ament`.
+
+Or set `PHIL_DISABLE_LOGIN=1` and restart. In `docker-compose.yml`, under `environment`:
+
+```yaml
+- PHIL_DISABLE_LOGIN=1
+```
+
+```bash
+docker compose up -d
+```
+
+On CasaOS, add `PHIL_DISABLE_LOGIN` with the value `1` in the app's environment and restart the app. Remove that variable and restart again before you turn login back on. If you leave it set, every restart turns login off. `PHILAMENT_RESET_AUTH=1` does the same thing.
+
+The same steps are in [Forgot the password](docs/install.md#forgot-the-password).
 
 ## Catalog
 

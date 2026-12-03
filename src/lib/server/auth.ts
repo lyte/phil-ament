@@ -117,12 +117,21 @@ export function revokeSession(token: string | undefined) {
 export const SESSION_COOKIE = 'philament_session';
 export const SESSION_MAX_AGE = SESSION_MS / 1000;
 
-export function sessionCookieOptions(url: URL) {
+// adapter-node reports https whenever X-Forwarded-Proto is missing, including
+// a direct request to http://<lan-ip>:7720. A Secure cookie is dropped there,
+// so a correct password sends the browser back to the sign-in page.
+export function requestIsHttps(request: Request) {
+	const forwarded = request.headers.get('x-forwarded-proto');
+	if (!forwarded) return false;
+	return forwarded.split(',')[0]?.trim().toLowerCase() === 'https';
+}
+
+export function sessionCookieOptions(request: Request) {
 	return {
 		path: '/',
 		httpOnly: true,
 		sameSite: 'lax' as const,
-		secure: url.protocol === 'https:',
+		secure: requestIsHttps(request),
 		maxAge: SESSION_MAX_AGE
 	};
 }

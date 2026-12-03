@@ -13,6 +13,10 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=7730
 ENV HOST=0.0.0.0
+# A reverse proxy tells us the browser's scheme. A direct LAN connection
+# does not send this header, and the session cookie stays unsecured.
+ENV PROTOCOL_HEADER=x-forwarded-proto
+ENV HOST_HEADER=x-forwarded-host
 LABEL org.opencontainers.image.title="Phil-ament" \
       org.opencontainers.image.description="Self-hosted filament inventory" \
       org.opencontainers.image.authors="futuristicvlad" \
@@ -22,6 +26,7 @@ LABEL org.opencontainers.image.title="Phil-ament" \
 COPY --from=build /app/build ./build
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
+COPY --from=build /app/scripts/disable-login.mjs ./scripts/disable-login.mjs
 COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/LICENSE ./LICENSE
 COPY --from=build /app/src/lib/server/catalog/NOTICE ./src/lib/server/catalog/NOTICE
