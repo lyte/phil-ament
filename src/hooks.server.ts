@@ -12,8 +12,7 @@ const PUBLIC_EXACT = new Set([
 	'/sw.js',
 	'/logo-dark-on-light.svg',
 	'/logo-white-on-dark.svg',
-	'/icon-black.svg',
-	'/icon-white.svg'
+	'/icon.svg'
 ]);
 
 function isPublic(pathname: string) {
