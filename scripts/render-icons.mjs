@@ -5,7 +5,7 @@
  * semi-transparent background and the filament stroke, unchanged.
  * Favicon SVG, home-screen "any" icons, and the favicon PNG/ICO use that
  * artwork full-bleed. Apple touch and maskable icons are the same artwork
- * flattened onto one solid color taken from the background rectangle, so
+ * flattened onto the cream from that background rectangle (#f4f1eb), so
  * those launchers never show a transparent hole. The maskable icon scales
  * the artwork until its corners sit inside the safe circle (radius 40% of
  * the canvas). Replace static/icon.svg, then run `npm run icons`.
@@ -38,13 +38,13 @@ const inner = source
 function backgroundColor(svg) {
 	const rule = svg.match(/\.st1\s*\{([^}]*)\}/);
 	const fill = rule?.[1].match(/fill:\s*([^;]+)/)?.[1]?.trim();
-	if (!fill) return '#6d6e70';
+	if (!fill) return '#f4f1eb';
 	if (fill.startsWith('#')) return fill;
 	const id = fill.match(/url\(#([^)]+)\)/)?.[1];
-	if (!id) return '#6d6e70';
+	if (!id) return '#f4f1eb';
 	const gradient = svg.match(new RegExp(`id="${id}"[\\s\\S]*?</(?:linear|radial)Gradient>`));
-	if (!gradient) return '#6d6e70';
-	let chosen = '#6d6e70';
+	if (!gradient) return '#f4f1eb';
+	let chosen = '#f4f1eb';
 	let best = -1;
 	for (const stop of gradient[0].matchAll(/<stop\b([^>]*)\/?>/g)) {
 		const color = stop[1].match(/stop-color="([^"]+)"/)?.[1];
