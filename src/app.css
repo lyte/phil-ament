@@ -4,15 +4,16 @@
 	color-scheme: light;
 	--paper: #f4f1eb;
 	--ink: #231f20;
-	--muted: #6e6862;
-	--line: #e3ddd4;
+	--muted: #49494a;
+	--line: #49494a;
 	--card: #fffcf8;
-	--fill: #231f20;
-	--on-fill: #f7f4ef;
+	--fill: #00adee;
+	/* #fff on #00adee is about 2.6:1. This darker blue is about 5.2:1. */
+	--on-fill: #003447;
 	--low: #7a4e09;
 	--low-bg: #f6e6c4;
 	--danger: #9b2c2c;
-	--soft: rgb(35 31 32 / 0.06);
+	--soft: rgb(73 73 74 / 0.08);
 	font-family: 'Avenir Next', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -20,15 +21,15 @@ html.dark {
 	color-scheme: dark;
 	--paper: #141311;
 	--ink: #f4f1eb;
-	--muted: #a39c93;
-	--line: #322e2a;
+	--muted: #a8a8a9;
+	--line: #a8a8a9;
 	--card: #1e1c1a;
-	--fill: #f4f1eb;
-	--on-fill: #231f20;
+	--fill: #00adee;
+	--on-fill: #003447;
 	--low: #f0c27a;
 	--low-bg: #3a2e18;
 	--danger: #ffb4ab;
-	--soft: rgb(244 241 235 / 0.08);
+	--soft: rgb(168 168 169 / 0.12);
 }
 
 * { box-sizing: border-box; }
@@ -82,7 +83,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 	min-width: 0;
 }
 
-.logo { height: 30px; width: auto; max-width: 100%; }
+.logo { height: 36px; width: auto; max-width: 100%; }
 html:not(.dark) .logo-dark { display: none; }
 html.dark .logo-light { display: none; }
 

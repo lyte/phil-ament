@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="static/logo-dark-on-light.svg" alt="Phil-ament" width="420" />
+</p>
+
 # Phil-ament
 
 Phil-ament is a small, self-hosted inventory for 3D-printing filament. It counts whole rolls. It runs as one container, stores a SQLite database in a folder you keep, and is meant to be used from a phone on your home network.
@@ -49,9 +53,15 @@ A GitHub Action refreshes that snapshot on the 1st of each month and opens a pul
 
 ## Logos and icons
 
-The header uses `static/logo-dark-on-light.svg` and `static/logo-white-on-dark.svg`. The app swaps them with the active theme. Replace those two files to change the logo.
+The header uses `static/logo-dark-on-light.svg` on a light background and `static/logo-white-on-dark.svg` on a dark background. They are the same logo. The dark file only lightens the grey (`#49494a` to `#a8a8a9`) so the wordmark stays readable. The blue stays `#00adee`.
 
-The favicon and home-screen icons are generated from `static/icon-black.svg` and `static/icon-white.svg`. After replacing them, run `npm run icons`.
+The app icon is `static/icon.svg`. It is the favicon, the Apple touch icon, and the PWA icons. `npm run icons` writes `static/favicon.svg` and the PNG sizes in `static/icons/`, including a maskable icon with the artwork inside the safe circle. The running container serves those files (for example `/icons/icon-512.png`).
+
+CasaOS loads its home-screen icon from the raw URL in [`docker-compose.casaos.yml`](docker-compose.casaos.yml):
+
+`https://raw.githubusercontent.com/lyte/phil-ament/main/static/icons/icon-512.png`
+
+That URL loads only once this repository is public. Until then CasaOS can show a blank icon. The app itself still runs, and it still serves the icon.
 
 ## Development
 
