@@ -55,7 +55,7 @@ A GitHub Action refreshes that snapshot on the 1st of each month and opens a pul
 
 The header uses `static/logo-dark-on-light.svg` on a light background and `static/logo-white-on-dark.svg` on a dark background. They are the same logo. The dark file only lightens the grey (`#49494a` to `#a8a8a9`) so the wordmark stays readable. The blue stays `#00adee`.
 
-The app icon is `static/icon.svg`. It is the favicon, the Apple touch icon, and the PWA icons. `npm run icons` writes `static/favicon.svg` and the PNG sizes in `static/icons/`, including a maskable icon with the artwork inside the safe circle. The running container serves those files (for example `/icons/icon-512.png`).
+The app icon is `static/icon.svg`. It is the favicon, the Apple touch icon, and the PWA icons. `npm run icons` writes `static/favicon.svg`, `static/favicon.ico`, `static/favicon-32.png`, and the PNG sizes in `static/icons/`. The maskable icon keeps the artwork inside the safe circle. Apple touch and maskable icons sit on a solid background taken from the icon's own background color, so a home screen never shows a transparent hole. The running container serves those files (for example `/icons/icon-512.png`).
 
 CasaOS loads its home-screen icon from the raw URL in [`docker-compose.casaos.yml`](docker-compose.casaos.yml):
 

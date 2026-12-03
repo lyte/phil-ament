@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import { clearUndo, undoStore } from '$lib/undo';
+	import { clearUndo, pauseUndoExpiry, resumeUndoExpiry, undoStore } from '$lib/undo';
 
 	let busy = $state(false);
 	let failed = $state(false);
 
 	async function undo(payload: NonNullable<typeof $undoStore>) {
+		const remaining = pauseUndoExpiry();
 		busy = true;
 		failed = false;
 		const response = await fetch('/api/inventory', {
@@ -16,6 +17,7 @@
 		busy = false;
 		if (!response.ok) {
 			failed = true;
+			resumeUndoExpiry(payload, remaining);
 			return;
 		}
 		clearUndo();
