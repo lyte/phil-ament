@@ -19,12 +19,16 @@ services:
         target: /data
     environment:
       - TZ=America/Edmonton
+      - PORT=7730
     restart: unless-stopped
     x-casaos:
       envs:
         - container: TZ
           description:
             en_US: Time zone, for example America/Edmonton.
+        - container: PORT
+          description:
+            en_US: Port inside the container. Leave this as 7730.
       ports:
         - container: "7730"
           description:

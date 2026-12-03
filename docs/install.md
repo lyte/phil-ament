@@ -1,6 +1,6 @@
 # Install Phil-ament
 
-Phil-ament is one container. It listens on port 3000 inside the container. The compose file below publishes that as port 7720 on your computer, NAS, or Pi. The database is a file in the `data` folder, which is mounted into the container at `/data`.
+Phil-ament is one container. It listens on port 7730 inside the container. The compose file below publishes that as port 7720 on your computer, NAS, or Pi. The database is a file in the `data` folder, which is mounted into the container at `/data`.
 
 ```yaml
 services:
@@ -8,7 +8,7 @@ services:
     image: ghcr.io/lyte/phil-ament:latest
     container_name: phil-ament
     ports:
-      - "7720:3000"
+      - "7720:7730"
     volumes:
       - ./data:/data
     environment:
@@ -16,7 +16,7 @@ services:
     restart: unless-stopped
 ```
 
-Change `TZ` to your own timezone if you want. If 7720 is already in use, change the left-hand number in `ports:` to any free port. Leave `3000` as it is. That is the port inside the container.
+Change `TZ` to your own timezone if you want. If 7720 is already in use, change the left-hand number in `ports:` to any free port. Leave `7730` as it is. That is the port inside the container.
 
 The image is built for 64-bit Intel/AMD (`linux/amd64`) and 64-bit ARM (`linux/arm64`), which covers a typical PC, a Synology, and a Raspberry Pi 4 or 5 running a 64-bit OS.
 
@@ -38,7 +38,7 @@ These steps match Container Manager on DSM 7.2.
 10. Click through **Next** and start the project. Container Manager pulls `ghcr.io/lyte/phil-ament:latest` and starts it. The first start can take a minute while it downloads the image and builds the filament catalog.
 11. When the project status is **Running**, open a browser on your phone or computer to `http://<nas-ip>:7720`. The NAS IP is shown in DSM under **Control Panel** → **Info Center**, or in the address bar you already use for DSM.
 
-If the page does not load, check that port 7720 is free and that the DSM firewall allows it. You can change the left-hand port in the compose file (for example `"8081:3000"`) and create the project again.
+If the page does not load, check that port 7720 is free and that the DSM firewall allows it. You can change the left-hand port in the compose file (for example `"8081:7730"`) and create the project again.
 
 ### Update on a Synology
 
@@ -67,7 +67,8 @@ That file is safe to ignore on any other Docker host. The extra `x-casaos` block
 6. CasaOS opens a form and asks you to check a few fields. They should already be filled in:
    - Web UI port **7720**, path **/**
    - Mount: host `/DATA/AppData/phil-ament`, container `/data`
-   - Port mapping: host **7720** to container **3000**
+   - Port mapping: host **7720** to container **7730**
+   - `PORT` is **7730**. Leave it. That is the port inside the container.
 7. Click through and install. The first start downloads the image. When the app is running, open `http://<casaos-ip>:7720`. The address of CasaOS is the same one you already use, with port 7720 instead of the CasaOS port.
 
 CasaOS always shows that form, even when the compose file filled it in. Read the values. If they match the list above, you do not need to type anything.
@@ -76,7 +77,8 @@ If you pasted the other compose file, or a box is empty, type the values yoursel
 
 - Web UI port: `7720`. Path: `/`.
 - Mount location: host path `/DATA/AppData/phil-ament`, container path `/data`. This is the CasaOS place for app data. The inventory database is the file `phil-ament.db` inside that folder.
-- Port mapping: host port `7720`, container port `3000`. Leave `3000` as it is.
+- Port mapping: host port `7720`, container port `7730`. Leave `7730` as it is.
+- If there is a `PORT` line, leave it as `7730`.
 - If there is a `TZ` line, set it to your time zone. `America/Edmonton` is only an example.
 
 The icon on the CasaOS home screen comes from GitHub (`static/icons/icon-512.png`). This repository is private, so CasaOS cannot download that picture yet and the icon may be blank. The app still runs. The icon works once the repository is public.
@@ -90,7 +92,7 @@ services:
     image: ghcr.io/lyte/phil-ament:latest
     container_name: phil-ament
     ports:
-      - target: 3000
+      - target: 7730
         published: "7720"
         protocol: tcp
     volumes:
@@ -99,14 +101,18 @@ services:
         target: /data
     environment:
       - TZ=America/Edmonton
+      - PORT=7730
     restart: unless-stopped
     x-casaos:
       envs:
         - container: TZ
           description:
             en_US: Time zone, for example America/Edmonton.
+        - container: PORT
+          description:
+            en_US: Port inside the container. Leave this as 7730.
       ports:
-        - container: "3000"
+        - container: "7730"
           description:
             en_US: Web UI. Published on the host as port 7720.
       volumes:
@@ -238,6 +244,6 @@ Login is turned off and the password is cleared. Remove the `PHILAMENT_RESET_AUT
 ## If the container will not start
 
 - `docker compose logs phil-ament` shows the latest output. A healthy start logs the database path.
-- `docker ps` should list `phil-ament` as healthy after the first half minute. The image checks `http://127.0.0.1:3000/api/health`.
+- `docker ps` should list `phil-ament` as healthy after the first half minute. The image checks `http://127.0.0.1:7730/api/health`.
 - If Docker says the image is not found or access is denied, the package on GHCR may still be private. On GitHub, open the package `phil-ament` and set its visibility to public, or run `docker login ghcr.io` with a token that can read packages.
 - If the app starts and then complains it cannot write the database, the `data` folder is not writable by the container. On a NAS, that usually means the folder permissions. Create `data` yourself and, if needed, give it open write access (`chmod 777 data` is fine on a private home server).
