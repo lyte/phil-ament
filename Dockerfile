@@ -11,7 +11,7 @@ RUN npm prune --omit=dev
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
-ENV PORT=3000
+ENV PORT=7730
 ENV HOST=0.0.0.0
 LABEL org.opencontainers.image.title="Phil-ament" \
       org.opencontainers.image.description="Self-hosted filament inventory" \
@@ -27,8 +27,8 @@ COPY --from=build /app/LICENSE ./LICENSE
 COPY --from=build /app/src/lib/server/catalog/NOTICE ./src/lib/server/catalog/NOTICE
 COPY --from=build /app/src/lib/server/catalog/catalog-data.json ./src/lib/server/catalog/catalog-data.json
 RUN mkdir -p /data
-EXPOSE 3000
+EXPOSE 7730
 VOLUME /data
 HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:7730/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "build/index.js"]
