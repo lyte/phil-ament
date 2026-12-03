@@ -116,11 +116,14 @@ export function ensureSettings(sqlite: Database.Database) {
 }
 
 export function maybeResetAuth(sqlite: Database.Database) {
-	if (process.env.PHILAMENT_RESET_AUTH !== '1') return;
+	const reasons: string[] = [];
+	if (process.env.PHIL_DISABLE_LOGIN === '1') reasons.push('PHIL_DISABLE_LOGIN=1');
+	if (process.env.PHILAMENT_RESET_AUTH === '1') reasons.push('PHILAMENT_RESET_AUTH=1');
+	if (reasons.length === 0) return;
 	sqlite.prepare(`update settings set value = '0' where key = 'auth_enabled'`).run();
 	sqlite.prepare(`update settings set value = '' where key = 'password_hash'`).run();
 	sqlite.prepare('delete from sessions').run();
 	if (process.env.NODE_ENV !== 'test') {
-		console.warn('[phil-ament] login was reset because PHILAMENT_RESET_AUTH=1');
+		console.warn(`[phil-ament] login was turned off because ${reasons.join(' and ')}`);
 	}
 }

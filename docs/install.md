@@ -223,23 +223,35 @@ Updating the container does not replace this folder.
 
 Login is off when you first open the app. Turn it on in **Settings** if other people on the network should not be able to change the inventory. The password is stored as a hash in the database, not as the password itself.
 
-Phil-ament is meant for a home network. If you expose it to the internet, turn login on and put it behind HTTPS.
+Phil-ament is meant for a home network. Open it at `http://<lan-ip>:7720`. The session cookie is stored on that address. If you expose it to the internet, turn login on and put it behind HTTPS. The proxy needs to send `X-Forwarded-Proto: https` (Caddy, Traefik, and nginx do this when the forwarded headers are on). The session cookie is then marked Secure.
 
 ### Forgot the password
 
-Add this line under `environment` in `docker-compose.yml`:
+You do not need to edit the database. Either step below turns login off and clears the password. Open the site, then turn login on again in Settings if you still want one.
 
-```yaml
-- PHILAMENT_RESET_AUTH=1
+From a terminal on the CasaOS machine, NAS, or Pi:
+
+```bash
+docker exec phil-ament node scripts/disable-login.mjs
 ```
 
-Then restart once:
+This takes effect immediately. If `docker ps` shows a different container name, use that name.
+
+Or add this line under `environment` in `docker-compose.yml`:
+
+```yaml
+- PHIL_DISABLE_LOGIN=1
+```
+
+Then restart:
 
 ```bash
 docker compose up -d
 ```
 
-Login is turned off and the password is cleared. Remove the `PHILAMENT_RESET_AUTH` line and restart again (`docker compose up -d`) so a later restart does not keep clearing it. You can turn login on again from Settings.
+On CasaOS, add an environment variable named `PHIL_DISABLE_LOGIN` with the value `1`, then restart the app from the CasaOS screen. Login is turned off when the container starts.
+
+Remove `PHIL_DISABLE_LOGIN` and restart again before you turn login back on. If you leave it set, every restart turns login off. `PHILAMENT_RESET_AUTH=1` does the same thing.
 
 ## If the container will not start
 

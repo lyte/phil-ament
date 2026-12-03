@@ -4,12 +4,12 @@ import { HttpError } from '$lib/server/http';
 import type { Actions } from './$types';
 
 export const actions: Actions = {
-	default: async ({ request, cookies, url }) => {
+	default: async ({ request, cookies }) => {
 		const form = await request.formData();
 		const password = String(form.get('password') ?? '');
 		try {
 			const token = login(password);
-			cookies.set(SESSION_COOKIE, token, sessionCookieOptions(url));
+			cookies.set(SESSION_COOKIE, token, sessionCookieOptions(request));
 		} catch (error) {
 			const message = error instanceof HttpError ? error.message : 'Could not sign in';
 			return fail(400, { error: message });

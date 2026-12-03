@@ -14,7 +14,8 @@ const child = spawn(process.execPath, ['build/index.js'], {
 		HOST: '127.0.0.1',
 		DATABASE_PATH: path.join(dir, 'phil-ament.db'),
 		NODE_ENV: 'production',
-		PHILAMENT_RESET_AUTH: '0'
+		PHILAMENT_RESET_AUTH: '0',
+		PHIL_DISABLE_LOGIN: '0'
 	},
 	stdio: ['ignore', 'inherit', 'inherit']
 });
@@ -37,6 +38,89 @@ async function waitForHealth() {
 		await delay(250);
 	}
 	throw new Error('server did not become healthy');
+}
+
+function sessionCookie(response) {
+	const header = response.headers.get('set-cookie') ?? '';
+	const pair = header.split(';')[0] ?? '';
+	if (!pair.startsWith('philament_session=')) return '';
+	return pair;
+}
+
+function cookieIsSecure(response) {
+	const header = response.headers.get('set-cookie') ?? '';
+	return /(?:^|;)\s*secure(?:;|$)/i.test(header);
+}
+
+async function checkLogin(base) {
+	const origin = base;
+	const enabled = await fetch(`${base}/api/settings`, {
+		method: 'PATCH',
+		headers: { 'content-type': 'application/json', origin },
+		body: JSON.stringify({ authEnabled: true, password: 'password1' })
+	});
+	if (!enabled.ok) fail(`enable login failed: ${enabled.status} ${await enabled.text()}`);
+	if (!sessionCookie(enabled)) fail('enabling login did not set a session cookie');
+	if (cookieIsSecure(enabled)) fail(`session cookie was Secure on plain HTTP: ${enabled.headers.get('set-cookie')}`);
+
+	const wrong = await fetch(`${base}/login`, {
+		method: 'POST',
+		redirect: 'manual',
+		headers: {
+			origin,
+			accept: 'text/html',
+			'content-type': 'application/x-www-form-urlencoded'
+		},
+		body: new URLSearchParams({ password: 'wrongpass' })
+	});
+	const wrongHtml = await wrong.text();
+	if (!wrongHtml.includes('Wrong password')) fail(`wrong password was accepted: ${wrong.status}`);
+	if (sessionCookie(wrong)) fail('wrong password set a session cookie');
+
+	const signedIn = await fetch(`${base}/login`, {
+		method: 'POST',
+		redirect: 'manual',
+		headers: {
+			origin,
+			accept: 'text/html',
+			'content-type': 'application/x-www-form-urlencoded'
+		},
+		body: new URLSearchParams({ password: 'password1' })
+	});
+	const token = sessionCookie(signedIn);
+	if (signedIn.status !== 303 || !token) fail(`login failed: ${signedIn.status} cookie=${token}`);
+	if (cookieIsSecure(signedIn)) fail(`login cookie was Secure on plain HTTP: ${signedIn.headers.get('set-cookie')}`);
+
+	const page = await fetch(`${base}/`, { headers: { cookie: token }, redirect: 'manual' });
+	const pageHtml = await page.text();
+	if (page.status !== 200 || !pageHtml.includes('Add filament')) fail(`session was not accepted: ${page.status}`);
+
+	const loggedOut = await fetch(`${base}/api/auth/logout`, {
+		method: 'POST',
+		headers: { origin, cookie: token }
+	});
+	if (!loggedOut.ok) fail(`logout failed: ${loggedOut.status}`);
+	const cleared = loggedOut.headers.get('set-cookie') ?? '';
+	if (!/max-age=0/i.test(cleared)) fail(`logout did not clear the cookie: ${cleared}`);
+	if (cookieIsSecure(loggedOut)) fail(`logout cookie was Secure on plain HTTP: ${cleared}`);
+
+	const after = await fetch(`${base}/`, { headers: { cookie: token }, redirect: 'manual' });
+	if (after.status !== 303 || after.headers.get('location') !== '/login') {
+		fail(`session still worked after logout: ${after.status}`);
+	}
+
+	const proxied = await fetch(`${base}/api/auth/login`, {
+		method: 'POST',
+		headers: {
+			origin,
+			'content-type': 'application/json',
+			'x-forwarded-proto': 'https'
+		},
+		body: JSON.stringify({ password: 'password1' })
+	});
+	if (!proxied.ok || !cookieIsSecure(proxied)) {
+		fail(`https proxy did not get a Secure cookie: ${proxied.status} ${proxied.headers.get('set-cookie')}`);
+	}
 }
 
 try {
@@ -88,6 +172,8 @@ try {
 	const home = await fetch(base);
 	const html = await home.text();
 	if (!home.ok || !html.includes('Phil-ament') || !html.includes('Add filament')) fail('home page failed');
+
+	await checkLogin(base);
 	console.log('smoke ok');
 } catch (error) {
 	console.error(error);
