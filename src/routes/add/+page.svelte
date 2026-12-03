@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Stepper from '$lib/components/Stepper.svelte';
+	import { matchesColorName } from '$lib/filters';
 	import { swatchBackground } from '$lib/format';
 	import type { Color, Material } from '$lib/types';
 
@@ -9,6 +10,7 @@
 	let materialId = $state<number | null>(data.materialId);
 	let materials = $state<Material[]>(data.materials);
 	let colors = $state<Color[]>(data.colors);
+	let colorQuery = $state('');
 	let colorId = $state<number | null>(null);
 	let rollCount = $state(1);
 	let lowStockTracking = $state(false);
@@ -50,14 +52,18 @@
 		colorId = null;
 	}
 
+	const visibleColors = $derived(colors.filter((color) => matchesColorName(color.name, colorQuery)));
+
 	function onBrand(next: number) {
 		brandId = next;
+		colorQuery = '';
 		loadBrand(next, materialId);
 	}
 
 	function onMaterial(next: number) {
 		materialId = next;
 		colorId = null;
+		colorQuery = '';
 		if (brandId == null) return;
 		loading = true;
 		fetch(`/api/catalog?brandId=${brandId}&materialId=${next}`)
@@ -137,26 +143,63 @@
 
 		<div class="field">
 			<span class="field-label">Color</span>
-			{#if loading}
-				<p class="hint">Loading colors…</p>
-			{:else if colors.length === 0}
-				<p class="hint">No colors for this brand and type.</p>
-			{:else}
-				<div class="swatch-grid">
-					{#each colors as color (color.id)}
-						<button
-							type="button"
-							class="swatch"
-							aria-pressed={colorId === color.id}
-							title={color.name}
-							onclick={() => (colorId = color.id)}
-						>
-							<span class="dot dot-lg" style:background={swatchBackground(color.hex)}></span>
-							<span class="swatch-name">{color.name}</span>
-						</button>
-					{/each}
-				</div>
-			{/if}
+			<div class="color-search">
+				<input
+					class="search"
+					type="search"
+					data-testid="color-search"
+					placeholder="Search colors"
+					aria-label="Search colors"
+					autocomplete="off"
+					autocorrect="off"
+					spellcheck="false"
+					bind:value={colorQuery}
+					onkeydown={(event) => {
+						if (event.key === 'Enter') event.preventDefault();
+					}}
+				/>
+				<button
+					type="button"
+					class="color-search-clear"
+					aria-label="Clear color search"
+					hidden={colorQuery.length === 0}
+					onclick={() => (colorQuery = '')}
+				>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path
+							d="M6 6 L18 18 M18 6 L6 18"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+						/>
+					</svg>
+				</button>
+			</div>
+			<div class="color-results">
+				{#if loading}
+					<p class="hint">Loading colors…</p>
+				{:else if colors.length === 0}
+					<p class="hint">No colors for this brand and type.</p>
+				{:else if visibleColors.length === 0}
+					<p class="hint" data-testid="color-empty">No colors match</p>
+				{:else}
+					<div class="swatch-grid">
+						{#each visibleColors as color (color.id)}
+							<button
+								type="button"
+								class="swatch"
+								aria-pressed={colorId === color.id}
+								title={color.name}
+								onclick={() => (colorId = color.id)}
+							>
+								<span class="dot dot-lg" style:background={swatchBackground(color.hex)}></span>
+								<span class="swatch-name">{color.name}</span>
+							</button>
+						{/each}
+					</div>
+				{/if}
+			</div>
 		</div>
 
 		<div class="field">

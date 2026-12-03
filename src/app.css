@@ -120,6 +120,37 @@ html.dark .logo-light { display: none; }
 
 .search { height: 46px; }
 
+.color-search { position: relative; }
+.color-search .search {
+	height: 44px;
+	padding-right: 44px;
+}
+.color-search .search::-webkit-search-decoration,
+.color-search .search::-webkit-search-cancel-button,
+.color-search .search::-webkit-search-results-button {
+	display: none;
+	-webkit-appearance: none;
+}
+.color-search-clear {
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border: 0;
+	border-radius: 10px;
+	background: transparent;
+	color: var(--muted);
+}
+.color-search-clear[hidden] { display: none; }
+.color-search-clear svg { width: 16px; height: 16px; }
+.color-results {
+	min-height: 200px;
+}
+.color-results .hint { margin: 0; }
+
 .notes { min-height: 104px; resize: vertical; }
 
 .select-wrap { position: relative; }

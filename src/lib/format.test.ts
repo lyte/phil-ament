@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compareBrands } from './brands';
 import { hotEndLabel, isLow, summaryLine, swatchBackground, weightLabel } from './format';
-import { matchesChip, matchesSearch, materialChips } from './filters';
+import { matchesChip, matchesColorName, matchesSearch, materialChips } from './filters';
 import { familyOf, isBasicFamily } from './materials';
 
 describe('format', () => {
@@ -74,6 +74,13 @@ describe('inventory filters', () => {
 		expect(matchesSearch(items[0], 'gold')).toBe(true);
 		expect(matchesSearch(items[1], 'petg')).toBe(true);
 		expect(matchesSearch(items[1], 'bambu')).toBe(false);
+	});
+
+	it('filters color names without caring about case', () => {
+		expect(matchesColorName('Jade White', '')).toBe(true);
+		expect(matchesColorName('Jade White', '  jade ')).toBe(true);
+		expect(matchesColorName('Jade White', 'WHITE')).toBe(true);
+		expect(matchesColorName('Jade White', 'black')).toBe(false);
 	});
 });
 
