@@ -417,6 +417,12 @@ html.dark .dot { border-color: rgb(255 255 255 / 0.22); }
 	background: none;
 	color: var(--danger);
 }
+.button.danger {
+	height: 52px;
+	background: transparent;
+	color: var(--danger);
+	border: 1px solid var(--danger);
+}
 
 .toast {
 	position: fixed;
@@ -454,6 +460,62 @@ html.dark .dot { border-color: rgb(255 255 255 / 0.22); }
 .confirm .button { flex: 1; }
 
 .about a { color: inherit; }
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.import-preview {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-top: 14px;
+}
+.import-preview > p { margin: 0; }
+.import-samples { list-style: none; margin: 0; padding: 0; }
+.import-sample {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 52px;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--line);
+}
+.import-sample .text { flex: 1; min-width: 0; }
+.import-sample .title {
+	display: block;
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.import-sample .note {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--muted);
+	font-size: 0.86rem;
+}
+.import-count {
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+}
+.import-skipped {
+	margin: 4px 0 0;
+	padding-left: 1.1rem;
+	color: var(--muted);
+	font-size: 0.92rem;
+}
+.import-skipped li { margin: 2px 0; }
 
 .donate-links {
 	display: flex;

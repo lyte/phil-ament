@@ -1,0 +1,70 @@
+[
+  {
+    "archived": false,
+    "comment": "dry box",
+    "filament.color_hex": "00AE42",
+    "filament.comment": "PLA basic",
+    "filament.density": 1.24,
+    "filament.diameter": 1.75,
+    "filament.extra.nozzle": "0.4",
+    "filament.material": "PLA",
+    "filament.name": "PLA Basic",
+    "filament.settings_extruder_temp": 220,
+    "filament.vendor.name": "Bambu Lab",
+    "filament.weight": 1000,
+    "id": 1,
+    "location": "Shelf A",
+    "lot_nr": "L1",
+    "not_a_real_column": "ignore-me",
+    "used_weight": 250
+  },
+  {
+    "archived": false,
+    "comment": "",
+    "filament.color_hex": "00AE42",
+    "filament.material": "PLA",
+    "filament.name": "PLA Basic",
+    "filament.settings_extruder_temp": 220,
+    "filament.vendor.name": "Bambu Lab",
+    "filament.weight": 1000,
+    "id": 2,
+    "used_weight": 800
+  },
+  {
+    "archived": true,
+    "comment": "old",
+    "filament.color_hex": "00AE42",
+    "filament.material": "PLA",
+    "filament.name": "PLA Basic",
+    "filament.vendor.name": "Bambu Lab",
+    "id": 3,
+    "location": "Bin",
+    "used_weight": 0
+  },
+  {
+    "archived": false,
+    "comment": "gift",
+    "filament.color_hex": "11AA88",
+    "filament.comment": "house brand",
+    "filament.material": "Glow PLA",
+    "filament.name": "Mint",
+    "filament.settings_extruder_temp": 205,
+    "filament.vendor.name": "Shop Filament",
+    "filament.weight": 1000,
+    "id": 4,
+    "location": "Drawer",
+    "lot_nr": "M9",
+    "not_a_real_column": "still-ignored",
+    "used_weight": 100
+  },
+  {
+    "archived": false,
+    "comment": "nope",
+    "filament.color_hex": "FF00FF",
+    "filament.material": "",
+    "filament.name": "",
+    "filament.vendor.name": "Bambu Lab",
+    "id": 5,
+    "used_weight": 0
+  }
+]

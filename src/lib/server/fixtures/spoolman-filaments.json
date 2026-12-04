@@ -1,0 +1,32 @@
+[
+  {
+    "color_hex": "42C3D7",
+    "comment": "desk",
+    "density": 1.24,
+    "diameter": 1.75,
+    "material": "PLA",
+    "name": "Basic Aqua",
+    "settings_extruder_temp": 220,
+    "unused_column": "ignore",
+    "vendor.name": "eSun",
+    "weight": 1000
+  },
+  {
+    "color_hex": "ABCDEF",
+    "comment": "spare",
+    "density": 1.24,
+    "diameter": 1.75,
+    "material": "PETG",
+    "name": "Ocean",
+    "vendor.name": "Harbor Filament",
+    "weight": 1000
+  },
+  {
+    "color_hex": "112233",
+    "density": 1.24,
+    "diameter": 1.75,
+    "material": "PLA",
+    "name": "No Brand",
+    "weight": 1000
+  }
+]

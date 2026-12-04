@@ -1,0 +1,4 @@
+color_hex,comment,density,diameter,material,name,settings_extruder_temp,vendor.name,weight,unused_column
+42C3D7,desk,1.24,1.75,PLA,Basic Aqua,220,eSun,1000,ignore
+ABCDEF,spare,1.24,1.75,PETG,Ocean,,Harbor Filament,1000,extra
+112233,,1.24,1.75,PLA,No Brand,,,1000,x
