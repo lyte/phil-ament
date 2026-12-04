@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import { summaryLine, swatchBackground } from '$lib/format';
+	import type { ImportPreview } from '$lib/import-file';
 	import { applyAppearance } from '$lib/theme';
 	import type { Appearance, MaterialsMode } from '$lib/types';
 
@@ -12,6 +14,15 @@
 	let message = $state('');
 	let error = $state('');
 	let busy = $state(false);
+	let fileInput = $state<HTMLInputElement | null>(null);
+	let pendingFile = $state<File | null>(null);
+	let preview = $state<ImportPreview | null>(null);
+	let importError = $state('');
+	let importMessage = $state('');
+	let importing = $state(false);
+	let confirmingReplace = $state(false);
+
+	const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 	$effect(() => {
 		authDraft = data.authEnabled;
@@ -74,6 +85,68 @@
 
 	function download(format: 'csv' | 'json') {
 		window.location.href = `/api/export?format=${format}`;
+	}
+
+	async function onFile(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0] ?? null;
+		input.value = '';
+		preview = null;
+		pendingFile = null;
+		confirmingReplace = false;
+		importError = '';
+		importMessage = '';
+		if (!file) return;
+		if (!/\.(csv|json)$/i.test(file.name)) {
+			importError = 'Import a .csv or .json file.';
+			return;
+		}
+		if (file.size === 0) {
+			importError = 'That file is empty.';
+			return;
+		}
+		if (file.size > MAX_IMPORT_BYTES) {
+			importError = 'That file is too large. Import files need to be 2 MB or smaller.';
+			return;
+		}
+		importing = true;
+		const form = new FormData();
+		form.set('file', file);
+		form.set('mode', 'preview');
+		const response = await fetch('/api/import', { method: 'POST', body: form });
+		const payload = await response.json().catch(() => ({}));
+		importing = false;
+		if (!response.ok) {
+			importError = payload.error ?? 'That file could not be read.';
+			return;
+		}
+		pendingFile = file;
+		preview = payload as ImportPreview;
+	}
+
+	async function commitImport(mode: 'add' | 'replace') {
+		if (!pendingFile || !preview || preview.summary.items === 0) return;
+		importing = true;
+		importError = '';
+		const form = new FormData();
+		form.set('file', pendingFile);
+		form.set('mode', mode);
+		const response = await fetch('/api/import', { method: 'POST', body: form });
+		const payload = await response.json().catch(() => ({}));
+		importing = false;
+		if (!response.ok) {
+			importError = payload.error ?? 'That file could not be imported.';
+			confirmingReplace = false;
+			return;
+		}
+		const summary = summaryLine(payload.rolls, payload.items);
+		const skipped =
+			payload.skipped === 1 ? ' 1 row was skipped.' : payload.skipped > 1 ? ` ${payload.skipped} rows were skipped.` : '';
+		importMessage = mode === 'replace' ? `Replaced your inventory with ${summary}.${skipped}` : `Added ${summary}.${skipped}`;
+		preview = null;
+		pendingFile = null;
+		confirmingReplace = false;
+		await invalidateAll();
 	}
 </script>
 
@@ -147,12 +220,99 @@
 		{/if}
 	</section>
 
-	<section class="panel">
-		<h2>Export</h2>
+	<section class="panel" data-testid="import-export">
+		<h2>Import and export</h2>
+		<p class="hint">Import a Phil-ament CSV or JSON file, or a Spoolman export of spools or filaments.</p>
 		<div class="actions">
+			<button class="button" type="button" data-testid="import-open" disabled={importing} onclick={() => fileInput?.click()}>
+				{importing ? 'Working…' : 'Import'}
+			</button>
+			<input
+				bind:this={fileInput}
+				class="visually-hidden"
+				type="file"
+				accept=".csv,.json,text/csv,application/json"
+				aria-label="Import CSV or JSON file"
+				data-testid="import-file"
+				onchange={onFile}
+			/>
 			<button class="button secondary" type="button" onclick={() => download('csv')}>Download CSV</button>
 			<button class="button secondary" type="button" onclick={() => download('json')}>Download JSON</button>
 		</div>
+		{#if importError}<p class="error" data-testid="import-error">{importError}</p>{/if}
+		{#if importMessage}<p class="hint" data-testid="import-message">{importMessage}</p>{/if}
+		{#if preview}
+			<div class="import-preview" data-testid="import-preview">
+				<p data-testid="import-summary">
+					{summaryLine(preview.summary.rolls, preview.summary.items)} · {preview.sourceLabel}
+				</p>
+				{#if preview.summary.items > 0}
+					<p class="hint">
+						{preview.summary.matched} from the catalog, {preview.summary.custom} custom.
+					</p>
+				{/if}
+				{#if preview.weightRule}<p class="hint">{preview.weightRule}</p>{/if}
+				{#if preview.summary.limited}
+					<p class="hint">A color can hold at most 999 rolls. Extra rolls were not counted.</p>
+				{/if}
+				{#if preview.samples.length}
+					<ul class="import-samples">
+						{#each preview.samples as sample}
+							<li class="import-sample">
+								<span class="dot" style:background={swatchBackground(sample.hex)}></span>
+								<span class="text">
+									<span class="title">{sample.color}</span>
+									<span class="row-meta">
+										{sample.brand} · {sample.material}{sample.custom ? ' · Custom' : ''}
+									</span>
+									{#if sample.notes}<span class="note">{sample.notes.split('\n')[0]}</span>{/if}
+								</span>
+								<span class="import-count">{sample.rollCount}</span>
+							</li>
+						{/each}
+					</ul>
+					{#if preview.summary.items > preview.samples.length}
+						<p class="hint">Showing {preview.samples.length} of {preview.summary.items}.</p>
+					{/if}
+				{/if}
+				{#if preview.skipped.length}
+					<div>
+						<p class="field-label">Skipped</p>
+						<ul class="import-skipped">
+							{#each preview.skipped.slice(0, 6) as skip}
+								<li>Row {skip.row}: {skip.reason}</li>
+							{/each}
+							{#if preview.summary.skipped > 6}
+								<li>And {preview.summary.skipped - 6} more.</li>
+							{/if}
+						</ul>
+					</div>
+				{/if}
+				{#if preview.summary.items === 0}
+					<p class="hint">Nothing in this file can be imported.</p>
+				{:else if confirmingReplace}
+					<div class="confirm" data-testid="import-replace-dialog">
+						<p>Replace your inventory with this file? The rolls you have now will be removed.</p>
+						<div class="actions">
+							<button class="button danger" type="button" data-testid="import-replace-confirm" disabled={importing} onclick={() => commitImport('replace')}>
+								Replace inventory
+							</button>
+							<button class="button secondary" type="button" disabled={importing} onclick={() => (confirmingReplace = false)}>
+								Cancel
+							</button>
+						</div>
+					</div>
+				{:else}
+					<p class="hint">Add combines quantities for the same brand, material, and color.</p>
+					<button class="button" type="button" data-testid="import-add" disabled={importing} onclick={() => commitImport('add')}>
+						Add to my inventory
+					</button>
+					<button class="button danger" type="button" data-testid="import-replace" disabled={importing} onclick={() => (confirmingReplace = true)}>
+						Replace my inventory
+					</button>
+				{/if}
+			</div>
+		{/if}
 	</section>
 
 	<section class="panel about">

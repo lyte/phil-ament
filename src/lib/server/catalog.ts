@@ -13,8 +13,7 @@ type Cache = { path: string; catalog: Catalog };
 
 let cache: Cache | null = null;
 
-function readCatalog(): Catalog {
-	const sqlite = getSqlite();
+export function queryCatalog(sqlite = getSqlite()): Catalog {
 	const brands = (
 		sqlite
 			.prepare(
@@ -52,10 +51,14 @@ function readCatalog(): Catalog {
 	return { brands, materials, colors };
 }
 
+export function invalidateCatalog() {
+	cache = null;
+}
+
 export function getCatalog(): Catalog {
-	const { path } = getDb();
+	const { path, sqlite } = getDb();
 	if (cache?.path === path) return cache.catalog;
-	const catalog = readCatalog();
+	const catalog = queryCatalog(sqlite);
 	cache = { path, catalog };
 	return catalog;
 }

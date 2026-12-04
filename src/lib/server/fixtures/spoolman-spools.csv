@@ -1,0 +1,6 @@
+archived,comment,filament.color_hex,filament.comment,filament.density,filament.diameter,filament.extra.nozzle,filament.material,filament.name,filament.settings_extruder_temp,filament.vendor.name,filament.weight,id,location,lot_nr,not_a_real_column,used_weight
+False,dry box,00AE42,PLA basic,1.24,1.75,0.4,PLA,PLA Basic,220,Bambu Lab,1000,1,Shelf A,L1,ignore-me,250
+False,,00AE42,,1.24,1.75,,PLA,PLA Basic,220,Bambu Lab,1000,2,,,,800
+True,old,00AE42,,1.24,1.75,,PLA,PLA Basic,220,Bambu Lab,1000,3,Bin,,,0
+False,gift,11AA88,house brand,1.24,1.75,,Glow PLA,Mint,205,Shop Filament,1000,4,Drawer,M9,still-ignored,100
+False,nope,FF00FF,,1.24,1.75,,,,220,Bambu Lab,1000,5,,,,0

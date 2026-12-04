@@ -34,8 +34,10 @@ docker compose pull && docker compose up -d
 - Inventory list with search, material chips, plus/minus steppers, and an optional per-item Low flag (off unless you turn on tracking, then shown at 1 roll or fewer).
 - Add a filament by brand, type, and color. Adding the same combination increases its count.
 - Edit a roll: count, notes, and the recommended hot-end temperature when the catalog has one.
-- Settings for appearance (system, light, or dark), basic or full materials, optional login, and CSV or JSON export.
+- Settings for appearance (system, light, or dark), basic or full materials, optional login, CSV or JSON export, and import.
 - Whole 1 kg rolls. The database still stores `roll_weight_g` as 1000.
+
+Import reads a Phil-ament CSV or JSON export, or a Spoolman export of spools or filaments (CSV or JSON, including the flattened files Spoolman downloads and the same fields nested). Each Spoolman spool counts as one 1 kg roll. Remaining weight is ignored, and archived spools are skipped. A filament export has no spool count, so each filament counts as one roll. Brands and colors are matched to the bundled SpoolmanDB and Generic catalog when the name or color matches. Anything else is kept as a custom brand or color. You preview the rows first, then either add them (quantities combine for the same brand, material, and color) or replace the inventory.
 
 Login is off until you turn it on in Settings. The password is stored as a scrypt hash. On a home network the site is plain HTTP, such as `http://192.168.1.20:7720`, and the session cookie is kept. Behind an HTTPS reverse proxy that sends `X-Forwarded-Proto: https`, the cookie is marked Secure.
 
