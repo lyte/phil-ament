@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import { summaryLine, swatchBackground } from '$lib/format';
+	import { colorBackground } from '$lib/colors';
+	import { summaryLine } from '$lib/format';
 	import type { ImportPreview } from '$lib/import-file';
 	import { applyAppearance } from '$lib/theme';
 	import type { Appearance, MaterialsMode } from '$lib/types';
@@ -259,7 +260,7 @@
 					<ul class="import-samples">
 						{#each preview.samples as sample}
 							<li class="import-sample">
-								<span class="dot" style:background={swatchBackground(sample.hex)}></span>
+								<span class="dot" style:background={colorBackground(sample)}></span>
 								<span class="text">
 									<span class="title">{sample.color}</span>
 									<span class="row-meta">

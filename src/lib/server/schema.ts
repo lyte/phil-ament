@@ -23,7 +23,9 @@ export const colors = sqliteTable('colors', {
 	extruderTemp: integer('extruder_temp'),
 	extruderTempMin: integer('extruder_temp_min'),
 	extruderTempMax: integer('extruder_temp_max'),
-	isCustom: integer('is_custom', { mode: 'boolean' }).notNull().default(false)
+	isCustom: integer('is_custom', { mode: 'boolean' }).notNull().default(false),
+	multiColorHexes: text('multi_color_hexes'),
+	multiColorDirection: text('multi_color_direction')
 });
 
 export const inventoryItems = sqliteTable(

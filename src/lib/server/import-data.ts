@@ -8,7 +8,7 @@ import {
 	normalizeHex
 } from '$lib/import-file';
 import { familyOf, isBasicFamily } from '$lib/materials';
-import type { Color } from '$lib/types';
+import type { Color, MultiColorDirection } from '$lib/types';
 import type { Catalog } from './catalog';
 import { invalidateCatalog, queryCatalog } from './catalog';
 import { getSqlite } from './db';
@@ -33,6 +33,7 @@ type Match = {
 	materialName: string;
 	colorName: string;
 	hex: string;
+	multiColorDirection: MultiColorDirection | null;
 	custom: boolean;
 };
 
@@ -41,6 +42,7 @@ type Combined = {
 	material: string;
 	color: string;
 	hex: string | null;
+	multiColorDirection: MultiColorDirection | null;
 	rollCount: number;
 	notes: string;
 	lowStockTracking: boolean;
@@ -119,6 +121,7 @@ function toPreview(parsed: ParsedImport, combined: Combined[]): ImportPreview {
 			material: row.display.materialName,
 			color: row.display.colorName,
 			hex: row.display.hex,
+			multiColorDirection: row.display.multiColorDirection,
 			rollCount: row.rollCount,
 			notes: row.notes,
 			custom: row.display.custom,
@@ -140,6 +143,7 @@ function combine(candidates: ImportCandidate[], catalog: Catalog) {
 				material: candidate.material,
 				color: candidate.color,
 				hex: candidate.hex,
+				multiColorDirection: candidate.multiColorDirection,
 				rollCount: candidate.rollCount,
 				notes: candidate.notes,
 				lowStockTracking: candidate.lowStockTracking,
@@ -223,7 +227,13 @@ function saveRow(sqlite: ReturnType<typeof getSqlite>, snap: Catalog, row: Combi
 
 function ensureIds(sqlite: ReturnType<typeof getSqlite>, snap: Catalog, row: Combined) {
 	let match = matchCandidate(
-		{ brand: row.brand, material: row.material, color: row.color, hex: row.hex },
+		{
+			brand: row.brand,
+			material: row.material,
+			color: row.color,
+			hex: row.hex,
+			multiColorDirection: row.multiColorDirection
+		},
 		snap
 	);
 	if (match.brandId == null) match = { ...match, brandId: insertBrand(sqlite, snap, match.brandName) };
@@ -281,11 +291,13 @@ function insertColor(
 	match: Match,
 	row: Combined
 ) {
+	const multiHexes = match.hex.includes(',') ? match.hex : null;
+	const direction = multiHexes ? match.multiColorDirection : null;
 	const info = sqlite
 		.prepare(
 			`insert into colors
-				(name, hex, brand_id, material_id, extruder_temp, extruder_temp_min, extruder_temp_max, is_custom)
-			 values (?, ?, ?, ?, ?, ?, ?, 1)`
+				(name, hex, brand_id, material_id, extruder_temp, extruder_temp_min, extruder_temp_max, is_custom, multi_color_hexes, multi_color_direction)
+			 values (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
 		)
 		.run(
 			match.colorName,
@@ -294,7 +306,9 @@ function insertColor(
 			match.materialId,
 			row.extruderTemp,
 			row.extruderTempMin,
-			row.extruderTempMax
+			row.extruderTempMax,
+			multiHexes,
+			direction
 		);
 	const color: Color = {
 		id: Number(info.lastInsertRowid),
@@ -304,19 +318,23 @@ function insertColor(
 		materialId: match.materialId,
 		extruderTemp: row.extruderTemp,
 		extruderTempMin: row.extruderTempMin,
-		extruderTempMax: row.extruderTempMax
+		extruderTempMax: row.extruderTempMax,
+		multiColorHexes: multiHexes,
+		multiColorDirection: direction,
+		isCustom: true
 	};
 	snap.colors.push(color);
 	return color.id;
 }
 
 function matchCandidate(
-	candidate: Pick<ImportCandidate, 'brand' | 'material' | 'color' | 'hex'>,
+	candidate: Pick<ImportCandidate, 'brand' | 'material' | 'color' | 'hex' | 'multiColorDirection'>,
 	catalog: Catalog
 ): Match {
 	const brand = findByName(catalog.brands, candidate.brand);
 	const material = findByName(catalog.materials, candidate.material);
 	const color = brand && material ? findColor(catalog.colors, brand.id, material.id, candidate.color, candidate.hex) : null;
+	const hex = color ? (normalizeHex(color.hex) ?? color.hex) : (candidate.hex ?? FALLBACK_HEX);
 	return {
 		brandId: brand?.id ?? null,
 		materialId: material?.id ?? null,
@@ -324,7 +342,12 @@ function matchCandidate(
 		brandName: brand?.name ?? candidate.brand,
 		materialName: material?.name ?? candidate.material,
 		colorName: color?.name ?? candidate.color,
-		hex: color ? (normalizeHex(color.hex) ?? color.hex) : (candidate.hex ?? FALLBACK_HEX),
+		hex,
+		multiColorDirection: color
+			? color.multiColorDirection
+			: hex.includes(',')
+				? candidate.multiColorDirection
+				: null,
 		custom: !brand || !material || !color
 	};
 }

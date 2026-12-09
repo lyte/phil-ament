@@ -4,7 +4,8 @@ Commit: 8e391c16be4bfde29dfc184e2f0b9a8d154ab550
 Retrieved: 2026-11-20
 
 The file catalog-data.json in this directory is derived from SpoolmanDB
-(brands, materials, color names, hex values, and extruder temperatures).
+(brands, materials, color names, hex values, multi-color direction, and
+extruder temperatures).
 Phil-ament adds a separate Generic brand at seed time; that brand is not
 part of SpoolmanDB.
 

@@ -28,16 +28,4 @@ export function isLow(item: { rollCount: number; lowStockTracking: boolean }) {
 	return item.lowStockTracking && item.rollCount <= 1;
 }
 
-/** One hex or a comma-separated list becomes a CSS background. */
-export function swatchBackground(hex: string) {
-	const parts = hex
-		.split(',')
-		.map((part) => part.trim())
-		.filter(Boolean);
-	if (parts.length <= 1) return parts[0] ?? '#888888';
-	const step = 100 / parts.length;
-	const stops = parts
-		.map((color, index) => `${color} ${index * step}% ${(index + 1) * step}%`)
-		.join(', ');
-	return `linear-gradient(135deg, ${stops})`;
-}
+export { swatchBackground } from './colors';

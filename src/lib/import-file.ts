@@ -1,3 +1,6 @@
+import { parseDirection } from '$lib/colors';
+import type { MultiColorDirection } from '$lib/types';
+
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 export const MAX_IMPORT_ROWS = 10000;
 
@@ -22,6 +25,7 @@ export type ImportCandidate = {
 	material: string;
 	color: string;
 	hex: string | null;
+	multiColorDirection: MultiColorDirection | null;
 	rollCount: number;
 	notes: string;
 	lowStockTracking: boolean;
@@ -58,6 +62,7 @@ export type ImportPreview = {
 		material: string;
 		color: string;
 		hex: string;
+		multiColorDirection: MultiColorDirection | null;
 		rollCount: number;
 		notes: string;
 		custom: boolean;
@@ -150,6 +155,9 @@ function mapRecord(
 		field(values, 'color', 'filament.color_name', 'color_name', 'filament.color', 'filament.name', 'name')
 	);
 	const hex = normalizeHex(field(values, 'hex', 'filament.multi_color_hexes', 'multi_color_hexes', 'filament.color_hex', 'color_hex'));
+	const multiColorDirection = parseDirection(
+		field(values, 'multi_color_direction', 'filament.multi_color_direction')
+	);
 	if (!brand) return { skip: 'Missing brand' };
 	if (!material) return { skip: 'Missing material' };
 	if (!color && !hex) return { skip: 'Missing color' };
@@ -174,6 +182,7 @@ function mapRecord(
 			material,
 			color,
 			hex,
+			multiColorDirection,
 			rollCount,
 			notes,
 			lowStockTracking: source === 'phil-ament' && isTruthy(field(values, 'low_stock_tracking')),
