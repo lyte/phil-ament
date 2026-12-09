@@ -106,6 +106,17 @@ def color_hex(entry: dict) -> str:
     return ",".join(normalize_hex(part) for part in parts)
 
 
+def color_direction(entry: dict, filament: dict) -> str | None:
+    # SpoolmanDB: coaxial is a side-by-side split, longitudinal changes along the length.
+    raw = entry.get("multi_color_direction") or filament.get("multi_color_direction")
+    if not isinstance(raw, str):
+        return None
+    direction = raw.strip().lower()
+    if direction in {"coaxial", "longitudinal"}:
+        return direction
+    return None
+
+
 def temps(filament: dict) -> tuple[int | None, int | None, int | None]:
     temp = filament.get("extruder_temp")
     if isinstance(temp, bool) or not isinstance(temp, int):
@@ -209,6 +220,9 @@ def build(source: Path, commit: str, retrieved: str) -> dict:
                     filament["material"], filament["name"], entry["name"]
                 )
                 hex_value = color_hex(entry)
+                direction = color_direction(entry, filament)
+                if "," not in hex_value:
+                    direction = None
                 key = (brand, material, name, hex_value)
                 if key in seen:
                     continue
@@ -225,6 +239,8 @@ def build(source: Path, commit: str, retrieved: str) -> dict:
                 if tmin is not None and tmax is not None:
                     record["tmin"] = tmin
                     record["tmax"] = tmax
+                if direction:
+                    record["d"] = direction
                 colors.append(record)
                 name_owners.setdefault((brand, material, name), []).append(record)
 
@@ -258,7 +274,8 @@ Commit: {commit}
 Retrieved: {retrieved}
 
 The file catalog-data.json in this directory is derived from SpoolmanDB
-(brands, materials, color names, hex values, and extruder temperatures).
+(brands, materials, color names, hex values, multi-color direction, and
+extruder temperatures).
 Phil-ament adds a separate Generic brand at seed time; that brand is not
 part of SpoolmanDB.
 

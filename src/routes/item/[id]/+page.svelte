@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Stepper from '$lib/components/Stepper.svelte';
-	import { hotEndLabel, swatchBackground, weightLabel } from '$lib/format';
+	import { colorBackground } from '$lib/colors';
+	import { hotEndLabel, weightLabel } from '$lib/format';
 	import { offerUndo } from '$lib/undo';
 
 	let { data } = $props();
@@ -63,7 +64,7 @@
 
 <main class="main plain">
 	<div class="hero">
-		<span class="dot dot-xl" style:background={swatchBackground(data.item.hex)}></span>
+		<span class="dot dot-xl" style:background={colorBackground(data.item)}></span>
 		<h1>{data.item.colorName}</h1>
 		<p class="sub">
 			{data.item.brandName} · {data.item.materialName} · {weightLabel(data.item.rollWeightG)}

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import Stepper from '$lib/components/Stepper.svelte';
-	import { isLow, summaryLine, swatchBackground } from '$lib/format';
+	import { colorBackground } from '$lib/colors';
+	import { isLow, summaryLine } from '$lib/format';
 	import { matchesChip, matchesSearch, materialChips } from '$lib/filters';
 	import type { InventoryItem } from '$lib/types';
 
@@ -97,7 +98,7 @@
 			{#each visible as item (item.id)}
 				<li class="row" id="item-{item.id}">
 					<a class="row-link" href="/item/{item.id}">
-						<span class="dot" style:background={swatchBackground(item.hex)}></span>
+						<span class="dot" style:background={colorBackground(item)}></span>
 						<span class="row-text">
 							<span class="row-title">{item.colorName}</span>
 							<span class="row-meta">

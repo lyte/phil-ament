@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm';
+import { parseDirection } from '$lib/colors';
 import { ROLL_WEIGHT_G } from '$lib/format';
 import type { InventoryItem, MaterialFamily } from '$lib/types';
 import { getDb, getSqlite } from './db';
@@ -15,6 +16,7 @@ type Row = {
 	materialFamily: MaterialFamily;
 	colorName: string;
 	hex: string;
+	multiColorDirection: string | null;
 	rollWeightG: number;
 	rollCount: number;
 	lowStockTracking: number | boolean;
@@ -37,6 +39,7 @@ const SELECT = `
 		m.family as materialFamily,
 		c.name as colorName,
 		c.hex as hex,
+		c.multi_color_direction as multiColorDirection,
 		i.roll_weight_g as rollWeightG,
 		i.roll_count as rollCount,
 		i.low_stock_tracking as lowStockTracking,
@@ -55,6 +58,7 @@ const SELECT = `
 function asItem(row: Row): InventoryItem {
 	return {
 		...row,
+		multiColorDirection: parseDirection(row.multiColorDirection),
 		lowStockTracking: row.lowStockTracking === true || row.lowStockTracking === 1
 	};
 }

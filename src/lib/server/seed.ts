@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3';
-import catalog from './catalog/catalog-data.json';
+import { parseDirection } from '$lib/colors';
 import { familyOf } from '$lib/materials';
+import catalog from './catalog/catalog-data.json';
 
 type CatalogColor = {
 	b: string;
@@ -10,6 +11,7 @@ type CatalogColor = {
 	t?: number;
 	tmin?: number;
 	tmax?: number;
+	d?: string;
 };
 
 type CatalogFile = {
@@ -19,6 +21,11 @@ type CatalogFile = {
 };
 
 const data = catalog as CatalogFile;
+
+function multiFields(hex: string, direction: string | undefined) {
+	if (!hex.includes(',')) return [null, null] as const;
+	return [hex, parseDirection(direction)] as const;
+}
 
 const GENERIC_COLORS: [string, string][] = [
 	['White', '#F4F4F4'],
@@ -50,8 +57,8 @@ export function seedIfEmpty(sqlite: Database.Database) {
 	);
 	const insertColor = sqlite.prepare(
 		`insert into colors
-			(name, hex, brand_id, material_id, extruder_temp, extruder_temp_min, extruder_temp_max, is_custom)
-		 values (?, ?, ?, ?, ?, ?, ?, 0)`
+			(name, hex, brand_id, material_id, extruder_temp, extruder_temp_min, extruder_temp_max, is_custom, multi_color_hexes, multi_color_direction)
+		 values (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
 	);
 
 	const seed = sqlite.transaction(() => {
@@ -75,6 +82,7 @@ export function seedIfEmpty(sqlite: Database.Database) {
 			if (!brandId || !materialId) {
 				throw new Error(`Catalog row is missing brand or material: ${color.b} / ${color.m}`);
 			}
+			const [multiHexes, direction] = multiFields(color.h, color.d);
 			insertColor.run(
 				color.n,
 				color.h,
@@ -82,13 +90,15 @@ export function seedIfEmpty(sqlite: Database.Database) {
 				materialId,
 				color.t ?? null,
 				color.tmin ?? null,
-				color.tmax ?? null
+				color.tmax ?? null,
+				multiHexes,
+				direction
 			);
 		}
 
 		const genericId = brandIds.get('Generic');
 		for (const [name, hex] of GENERIC_COLORS) {
-			insertColor.run(name, hex, genericId, null, null, null, null);
+			insertColor.run(name, hex, genericId, null, null, null, null, null, null);
 		}
 	});
 
@@ -98,6 +108,54 @@ export function seedIfEmpty(sqlite: Database.Database) {
 			`[phil-ament] seeded ${data.colors.length} SpoolmanDB colors plus Generic`
 		);
 	}
+}
+
+/** Fill direction on catalog colors that were seeded before that column existed. */
+export function backfillCatalogColors(sqlite: Database.Database) {
+	const pending = sqlite
+		.prepare(
+			`select count(*) as n from colors
+			 where is_custom = 0 and instr(hex, ',') > 0 and multi_color_direction is null`
+		)
+		.get() as { n: number };
+	if (pending.n === 0) return 0;
+
+	const brands = new Map<string, number>();
+	for (const row of sqlite.prepare('select id, name from brands').all() as { id: number; name: string }[]) {
+		brands.set(row.name, row.id);
+	}
+	const materials = new Map<string, number>();
+	for (const row of sqlite.prepare('select id, name from materials').all() as { id: number; name: string }[]) {
+		materials.set(row.name, row.id);
+	}
+	const update = sqlite.prepare(
+		`update colors
+		 set multi_color_hexes = coalesce(multi_color_hexes, ?),
+		     multi_color_direction = ?
+		 where is_custom = 0
+		   and brand_id = ?
+		   and material_id = ?
+		   and name = ?
+		   and hex = ?
+		   and multi_color_direction is null`
+	);
+	const run = sqlite.transaction(() => {
+		let changed = 0;
+		for (const color of data.colors) {
+			const direction = parseDirection(color.d);
+			if (!color.h.includes(',') || !direction) continue;
+			const brandId = brands.get(color.b);
+			const materialId = materials.get(color.m);
+			if (!brandId || !materialId) continue;
+			changed += update.run(color.h, direction, brandId, materialId, color.n, color.h).changes;
+		}
+		return changed;
+	});
+	const changed = run();
+	if (changed > 0 && process.env.NODE_ENV !== 'test') {
+		console.log(`[phil-ament] filled multi-color direction on ${changed} catalog colors`);
+	}
+	return changed;
 }
 
 const DEFAULTS: [string, string][] = [

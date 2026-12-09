@@ -1,4 +1,5 @@
 import { compareBrands } from '$lib/brands';
+import { parseDirection } from '$lib/colors';
 import { compareMaterials, isBasicFamily } from '$lib/materials';
 import type { Brand, Color, Material, MaterialFamily } from '$lib/types';
 import { getDb, getSqlite } from './db';
@@ -12,6 +13,48 @@ export type Catalog = {
 type Cache = { path: string; catalog: Catalog };
 
 let cache: Cache | null = null;
+
+type ColorRow = {
+	id: number;
+	name: string;
+	hex: string;
+	brandId: number | null;
+	materialId: number | null;
+	extruderTemp: number | null;
+	extruderTempMin: number | null;
+	extruderTempMax: number | null;
+	multiColorHexes: string | null;
+	multiColorDirection: string | null;
+	isCustom: number;
+};
+
+const COLOR_COLUMNS = `id, name, hex, brand_id as brandId, material_id as materialId,
+	extruder_temp as extruderTemp, extruder_temp_min as extruderTempMin,
+	extruder_temp_max as extruderTempMax,
+	multi_color_hexes as multiColorHexes,
+	multi_color_direction as multiColorDirection,
+	is_custom as isCustom`;
+
+export function mapColor(row: ColorRow): Color {
+	return {
+		id: row.id,
+		name: row.name,
+		hex: row.hex,
+		brandId: row.brandId,
+		materialId: row.materialId,
+		extruderTemp: row.extruderTemp,
+		extruderTempMin: row.extruderTempMin,
+		extruderTempMax: row.extruderTempMax,
+		multiColorHexes: row.multiColorHexes,
+		multiColorDirection: parseDirection(row.multiColorDirection),
+		isCustom: row.isCustom === 1
+	};
+}
+
+export function getColor(id: number) {
+	const row = getSqlite().prepare(`select ${COLOR_COLUMNS} from colors where id = ?`).get(id) as ColorRow | undefined;
+	return row ? mapColor(row) : null;
+}
 
 export function queryCatalog(sqlite = getSqlite()): Catalog {
 	const brands = (
@@ -38,15 +81,11 @@ export function queryCatalog(sqlite = getSqlite()): Catalog {
 		}))
 		.sort(compareMaterials);
 
-	const colors = sqlite
-		.prepare(
-			`select id, name, hex, brand_id as brandId, material_id as materialId,
-				extruder_temp as extruderTemp, extruder_temp_min as extruderTempMin,
-				extruder_temp_max as extruderTempMax
-			 from colors
-			 order by name collate nocase`
-		)
-		.all() as Color[];
+	const colors = (
+		sqlite
+			.prepare(`select ${COLOR_COLUMNS} from colors order by name collate nocase`)
+			.all() as ColorRow[]
+	).map(mapColor);
 
 	return { brands, materials, colors };
 }

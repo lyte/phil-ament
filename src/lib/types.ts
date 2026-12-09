@@ -2,6 +2,9 @@ export type Appearance = 'system' | 'light' | 'dark';
 export type MaterialsMode = 'basic' | 'full';
 export type MaterialFamily = 'pla' | 'petg' | 'tpu' | 'abs' | 'other';
 
+/** Spoolman multi_color_direction. Coaxial is a side-by-side split; longitudinal changes along the length. */
+export type MultiColorDirection = 'coaxial' | 'longitudinal';
+
 export type Brand = {
 	id: number;
 	name: string;
@@ -26,6 +29,9 @@ export type Color = {
 	extruderTemp: number | null;
 	extruderTempMin: number | null;
 	extruderTempMax: number | null;
+	multiColorHexes: string | null;
+	multiColorDirection: MultiColorDirection | null;
+	isCustom: boolean;
 };
 
 export type InventoryItem = {
@@ -38,6 +44,7 @@ export type InventoryItem = {
 	materialFamily: MaterialFamily;
 	colorName: string;
 	hex: string;
+	multiColorDirection: MultiColorDirection | null;
 	rollWeightG: number;
 	rollCount: number;
 	lowStockTracking: boolean;

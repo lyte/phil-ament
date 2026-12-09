@@ -4,7 +4,7 @@ import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import * as schema from './schema';
-import { ensureSettings, maybeResetAuth, seedIfEmpty } from './seed';
+import { backfillCatalogColors, ensureSettings, maybeResetAuth, seedIfEmpty } from './seed';
 
 export type AppDatabase = ReturnType<typeof drizzle<typeof schema>>;
 
@@ -56,6 +56,7 @@ export function getDb() {
 	const db = drizzle(sqlite, { schema });
 	migrate(db, { migrationsFolder: migrationsFolder() });
 	seedIfEmpty(sqlite);
+	backfillCatalogColors(sqlite);
 	ensureSettings(sqlite);
 	maybeResetAuth(sqlite);
 	state = { path: file, sqlite, db };
