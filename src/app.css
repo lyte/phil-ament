@@ -608,3 +608,43 @@ html.dark .color-input::-moz-color-swatch {
 	height: 20px;
 	flex: none;
 }
+
+.button.with-icon { gap: 8px; }
+.button.with-icon svg { width: 22px; height: 22px; flex: none; }
+
+.scan { gap: 14px; }
+.scan-read { display: flex; flex-direction: column; gap: 6px; }
+.scan-read p,
+.scan .confirm p { margin: 0; }
+.scan-read .hint,
+.scan .confirm .hint { margin: 0; }
+.read-text {
+	margin: 0;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.viewfinder {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	max-height: 46dvh;
+	overflow: hidden;
+	border-radius: 16px;
+	background: #141311;
+}
+.viewfinder video {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	background: #141311;
+}
+.viewfinder-frame {
+	position: absolute;
+	inset: 10%;
+	border: 2px solid rgb(255 252 248 / 0.92);
+	border-radius: 12px;
+	box-shadow: 0 0 0 999px rgb(20 19 17 / 0.28);
+	pointer-events: none;
+}
