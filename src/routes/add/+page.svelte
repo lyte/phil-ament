@@ -1,10 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { tick } from 'svelte';
+	import type { Component } from 'svelte';
 	import ColorEditor from '$lib/components/ColorEditor.svelte';
 	import Stepper from '$lib/components/Stepper.svelte';
 	import { colorBackground, kindOfColor, parseHexList, type ColorKind } from '$lib/colors';
 	import { matchesColorName } from '$lib/filters';
+	import { sampleSpoolColors } from '$lib/sample-colors';
+	import { cameraBlock, cameraUnavailable, openRearCamera } from '$lib/scan/camera';
+	import type { ScanOutcome } from '$lib/scan/types';
 	import type { Color, Material } from '$lib/types';
 
 	let { data } = $props();
@@ -30,6 +34,17 @@
 		kind: ColorKind;
 		stops: string[];
 	} | null>(null);
+	let scanOpen = $state(false);
+	let scanStream = $state<MediaStream | null>(null);
+	let scanUnavailable = $state('');
+	let readText = $state('');
+	let scanNote = $state('');
+	let ScanView = $state<Component<{
+		stream: MediaStream | null;
+		unavailable: string;
+		onclose: () => void;
+		onmatched: (outcome: ScanOutcome) => void | Promise<void>;
+	}> | null>(null);
 
 	$effect(() => {
 		brandId = data.brandId;
@@ -180,6 +195,76 @@
 		await refreshColors();
 	}
 
+	const httpsMessage =
+		'The live camera needs HTTPS. This page is plain HTTP, so the browser will not open it. Take or choose a photo instead. A secure address, such as a Cloudflare tunnel, enables the live camera.';
+
+	async function openScan() {
+		pendingDelete = null;
+		closeEditor();
+		const block = cameraBlock();
+		// Start the camera before any await so iOS still counts this tap as the user gesture.
+		const pendingCamera =
+			block == null ? openRearCamera().then((next) => ({ stream: next, error: null })).catch((error: unknown) => ({ stream: null, error })) : null;
+		if (!ScanView) {
+			const module = await import('$lib/components/LabelScan.svelte');
+			ScanView = module.default;
+		}
+		const camera = pendingCamera ? await pendingCamera : null;
+		scanStream = camera?.stream ?? null;
+		scanUnavailable = block === 'insecure'
+			? httpsMessage
+			: block === 'missing'
+				? 'This browser has no camera access. Take or choose a photo instead.'
+				: camera?.error
+					? cameraUnavailable(camera.error)
+					: '';
+		scanOpen = true;
+	}
+
+	function closeScan() {
+		scanOpen = false;
+	}
+
+	async function onScanMatched(outcome: ScanOutcome) {
+		const { match, pixels } = outcome;
+		scanOpen = false;
+		readText = match.text;
+		scanNote = '';
+		pendingDelete = null;
+		error = '';
+		colorQuery = '';
+		closeEditor();
+		if (match.brand) {
+			brandId = match.brand.id;
+			await loadBrand(match.brand.id, match.material?.id ?? null);
+		}
+		if (match.material && !materials.some((material) => material.id === match.material!.id)) {
+			scanNote = `${match.material.name} isn't in the current materials list.`;
+		}
+		if (match.color && colors.some((color) => color.id === match.color!.id)) {
+			colorId = match.color.id;
+			await tick();
+			document.querySelector(`[data-color-id="${match.color.id}"]`)?.scrollIntoView({ block: 'nearest' });
+			return;
+		}
+		colorId = null;
+		if (
+			match.brand &&
+			match.material &&
+			match.colorName &&
+			materials.some((material) => material.id === match.material!.id)
+		) {
+			const sampled = pixels ? sampleSpoolColors(pixels) : { kind: 'solid' as const, stops: ['#888888'] };
+			editor = {
+				key: `scan-${Date.now()}`,
+				id: null,
+				name: match.colorName,
+				kind: sampled.kind,
+				stops: sampled.stops
+			};
+		}
+	}
+
 	async function add() {
 		if (editor || brandId == null || materialId == null || colorId == null) return;
 		saving = true;
@@ -204,7 +289,10 @@
 	<title>Add filament · Phil-ament</title>
 </svelte:head>
 
-<main class="main" class:plain={editor != null}>
+<main class="main" class:plain={editor != null || scanOpen}>
+	{#if scanOpen && ScanView}
+		<ScanView stream={scanStream} unavailable={scanUnavailable} onclose={closeScan} onmatched={onScanMatched} />
+	{:else}
 	<form
 		class="stack"
 		onsubmit={(event) => {
@@ -212,10 +300,41 @@
 			add();
 		}}
 	>
+		{#if !editor}
+			<button type="button" class="button secondary with-icon" data-testid="scan-label" onclick={openScan}>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path
+						d="M4 8.5 H7.2 L8.6 6.5 H15.4 L16.8 8.5 H20 V18 H4 Z"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linejoin="round"
+						stroke-linecap="round"
+					/>
+					<circle cx="12" cy="13" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8" />
+				</svg>
+				Scan label
+			</button>
+		{/if}
+
+		{#if readText}
+			<div class="confirm scan-read" data-testid="scan-confirm">
+				<span class="field-label">From the label</span>
+				<p class="read-text" data-testid="scan-read-text">{readText}</p>
+				<p class="hint">Check the brand, type, and color. Nothing is saved until you add it.</p>
+				{#if scanNote}<p class="hint" data-testid="scan-note">{scanNote}</p>{/if}
+			</div>
+		{/if}
+
 		<label class="field">
 			<span class="field-label">Brand</span>
 			<span class="select-wrap">
-				<select class="select" value={brandId ?? ''} onchange={(event) => onBrand(Number(event.currentTarget.value))}>
+				<select
+					class="select"
+					data-testid="brand-select"
+					value={brandId ?? ''}
+					onchange={(event) => onBrand(Number(event.currentTarget.value))}
+				>
 					{#each data.brands as brand (brand.id)}
 						<option value={brand.id}>{brand.name}</option>
 					{/each}
@@ -231,6 +350,7 @@
 				<span class="select-wrap">
 					<select
 						class="select"
+						data-testid="material-select"
 						value={materialId ?? ''}
 						onchange={(event) => onMaterial(Number(event.currentTarget.value))}
 					>
@@ -393,9 +513,10 @@
 			</button>
 		</div>
 	</form>
+	{/if}
 </main>
 
-{#if !editor}
+{#if !editor && !scanOpen}
 	<div class="dock">
 		<button
 			class="button"

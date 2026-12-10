@@ -1,4 +1,5 @@
 node_modules/
+static/ocr/
 .svelte-kit/
 build/
 __pycache__/

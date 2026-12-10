@@ -33,6 +33,7 @@ docker compose pull && docker compose up -d
 
 - Inventory list with search, material chips, plus/minus steppers, and an optional per-item Low flag (off unless you turn on tracking, then shown at 1 roll or fewer).
 - Add a filament by brand, type, and color. Adding the same combination increases its count.
+- Scan a spool label from Add filament. A code is read first, then the printed name, on the phone. Brand, type, and color are filled in for you to check before anything is saved. On plain HTTP the live camera is unavailable, so you take or choose a photo instead. The live camera needs HTTPS, such as a Cloudflare tunnel.
 - Edit a roll: count, notes, and the recommended hot-end temperature when the catalog has one.
 - Settings for appearance (system, light, or dark), basic or full materials, optional login, CSV or JSON export, and import.
 - Whole 1 kg rolls. The database still stores `roll_weight_g` as 1000.

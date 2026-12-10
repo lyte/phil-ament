@@ -10,7 +10,9 @@
     "node": ">=22"
   },
   "scripts": {
+    "predev": "node scripts/copy-ocr-assets.mjs",
     "dev": "vite dev --host 0.0.0.0 --port 3000",
+    "prebuild": "node scripts/copy-ocr-assets.mjs",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "start": "node build/index.js",
@@ -33,10 +35,13 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.16",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^24.10.0",
+    "@zxing/library": "^0.21.3",
     "svelte-check": "^4.3.3",
     "tailwindcss": "^4.1.16",
+    "tesseract.js": "^5.1.1",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
   }

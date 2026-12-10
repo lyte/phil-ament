@@ -19,7 +19,7 @@ const PUBLIC_EXACT = new Set([
 
 function isPublic(pathname: string) {
 	if (PUBLIC_EXACT.has(pathname)) return true;
-	if (pathname.startsWith('/_app/') || pathname.startsWith('/icons/')) return true;
+	if (pathname.startsWith('/_app/') || pathname.startsWith('/icons/') || pathname.startsWith('/ocr/')) return true;
 	return /\.(svg|png|webp|ico|webmanifest|css|js|map|woff2?)$/.test(pathname);
 }
 
