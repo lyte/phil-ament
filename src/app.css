@@ -311,6 +311,42 @@ html.dark .dot { border-color: rgb(255 255 255 / 0.22); }
 	border: 1px solid var(--line);
 }
 
+/* #000 on #e4e4e4 is about 16.5:1. Fixed in both themes; the border is at least 3:1 on the fill and on both papers. */
+.button.scan-label {
+	background: #e4e4e4;
+	color: #000;
+	border: 1px solid #767676;
+}
+@media (hover: hover) {
+	.button.scan-label:hover:not(:disabled) {
+		background: #d4d4d4;
+	}
+}
+.button.scan-label:active:not(:disabled) {
+	background: #c4c4c4;
+}
+.button.scan-label:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+}
+.button.scan-label:disabled {
+	background: #ececec;
+	color: #3a3a3a;
+	border-color: #b0b0b0;
+	opacity: 1;
+	cursor: not-allowed;
+}
+html.dark .button.scan-label {
+	background: #e4e4e4;
+	color: #000;
+	border-color: #767676;
+}
+html.dark .button.scan-label:disabled {
+	background: #ececec;
+	color: #3a3a3a;
+	border-color: #b0b0b0;
+}
+
 .stack { display: flex; flex-direction: column; gap: 18px; }
 .field { display: flex; flex-direction: column; gap: 8px; }
 .field-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
@@ -612,7 +648,7 @@ html.dark .color-input::-moz-color-swatch {
 .button.with-icon { gap: 8px; }
 .button.with-icon svg { width: 22px; height: 22px; flex: none; }
 
-.scan { gap: 14px; }
+.scan { position: relative; gap: 14px; }
 .scan-read { display: flex; flex-direction: column; gap: 6px; }
 .scan-read p,
 .scan .confirm p { margin: 0; }
@@ -632,6 +668,16 @@ html.dark .color-input::-moz-color-swatch {
 	overflow: hidden;
 	border-radius: 16px;
 	background: #141311;
+}
+/* Keep a real box in the tree, not display: none, so iOS does not end the camera track. */
+.viewfinder.parked {
+	position: absolute;
+	width: 160px;
+	height: 120px;
+	max-height: none;
+	aspect-ratio: auto;
+	opacity: 0;
+	pointer-events: none;
 }
 .viewfinder video {
 	display: block;
