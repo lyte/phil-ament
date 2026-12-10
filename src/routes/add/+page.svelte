@@ -301,7 +301,7 @@
 		}}
 	>
 		{#if !editor}
-			<button type="button" class="button secondary with-icon" data-testid="scan-label" onclick={openScan}>
+			<button type="button" class="button scan-label with-icon" data-testid="scan-label" onclick={openScan}>
 				<svg viewBox="0 0 24 24" aria-hidden="true">
 					<path
 						d="M4 8.5 H7.2 L8.6 6.5 H15.4 L16.8 8.5 H20 V18 H4 Z"

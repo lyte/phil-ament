@@ -2,6 +2,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { matchLabel, textFromBarcode } from '$lib/label-match';
 	import type { PixelBuffer } from '$lib/sample-colors';
+	import { cameraUnavailable, claimCameraStream, hasLiveVideoTrack, openRearCamera, stopMediaStream } from '$lib/scan/camera';
 	import { canvasFromFile, decodeBarcode, frameFromVideo, readStill, spoolPixels } from '$lib/scan/read-label';
 	import type { ScanOutcome } from '$lib/scan/types';
 
@@ -27,9 +28,13 @@
 	let fileInput = $state<HTMLInputElement | null>(null);
 	let run = 0;
 	let finishing = false;
+	let closed = false;
+	// The preview keeps this stream. It can differ from the prop after Try again reopens the camera.
+	let active: MediaStream | null = untrack(() => stream);
 
-	function stopStream() {
-		stream?.getTracks().forEach((track) => track.stop());
+	function releaseCamera() {
+		stopMediaStream(active);
+		active = null;
 		if (video) video.srcObject = null;
 	}
 
@@ -40,7 +45,7 @@
 
 	async function watch(id: number) {
 		const element = video;
-		while (id === run && phase === 'ready' && mode === 'live' && element) {
+		while (!closed && id === run && phase === 'ready' && mode === 'live' && element) {
 			if (element.readyState >= 2 && element.videoWidth > 0) {
 				const frame = frameFromVideo(element, 640);
 				if (frame) {
@@ -56,12 +61,58 @@
 		}
 	}
 
+	function bindPreview() {
+		if (!video || !active) return;
+		// Properties, not only attributes: iOS ignores a camera preview that is not inline and muted.
+		video.muted = true;
+		video.playsInline = true;
+		if (video.srcObject !== active) video.srcObject = active;
+		// Call play from the tap when this runs synchronously. A muted inline preview may also resume later.
+		void video.play().catch(() => {});
+	}
+
 	async function attachStream() {
-		if (!stream) return;
+		if (!active) return;
 		await tick();
-		if (!video) return;
-		video.srcObject = stream;
-		await video.play().catch(() => {});
+		if (closed || !video || !active) return;
+		bindPreview();
+		startLoop();
+	}
+
+	async function resumeLiveLoop() {
+		const id = run;
+		await tick();
+		if (closed || id !== run || phase !== 'ready' || mode !== 'live') return;
+		bindPreview();
+		startLoop();
+	}
+
+	async function adoptReopenedCamera(pending: Promise<MediaStream>) {
+		const id = run;
+		let next: MediaStream | null = null;
+		try {
+			next = await pending;
+		} catch (error) {
+			if (closed || id !== run) return;
+			releaseCamera();
+			mode = 'photo';
+			phase = 'ready';
+			status = cameraUnavailable(error);
+			return;
+		}
+		if (closed || id !== run) {
+			stopMediaStream(next);
+			return;
+		}
+		active = claimCameraStream(active, next);
+		await tick();
+		if (closed || id !== run) {
+			// A newer retry may already own a different stream. Stop only the one this attempt published.
+			if (active === next) releaseCamera();
+			return;
+		}
+		bindPreview();
+		status = 'Point at the label. A code is read on its own.';
 		startLoop();
 	}
 
@@ -157,14 +208,30 @@
 	function retry() {
 		finishing = false;
 		readPreview = '';
-		phase = 'ready';
 		run += 1;
-		if (mode === 'live' && stream) {
-			status = 'Point at the label. A code is read on its own.';
-			startLoop();
+		if (mode !== 'live') {
+			phase = 'ready';
+			status = unavailable || httpsMessage;
 			return;
 		}
-		status = unavailable || httpsMessage;
+		phase = 'ready';
+		// The empty state used to destroy the <video>. Retry then started the loop on a
+		// detached element, and the new one never received the stream, so the preview stayed black.
+		// The same element stays mounted. Resume it from this tap when the track is still live.
+		if (hasLiveVideoTrack(active)) {
+			status = 'Point at the label. A code is read on its own.';
+			bindPreview();
+			void resumeLiveLoop();
+			return;
+		}
+		// iOS ends the track when the preview is torn down, and only allows getUserMedia from the tap.
+		// Stop the dead stream and start the new request before any await.
+		stopMediaStream(active);
+		if (video) video.srcObject = null;
+		active = null;
+		const pending = openRearCamera();
+		status = 'Opening the camera…';
+		void adoptReopenedCamera(pending);
 	}
 
 	function choosePhoto() {
@@ -178,14 +245,28 @@
 	onMount(() => {
 		void attachStream();
 		return () => {
+			closed = true;
 			run += 1;
-			stopStream();
+			releaseCamera();
 		};
 	});
 </script>
 
 <div class="stack scan" data-testid="scan-panel" data-mode={mode} data-phase={phase}>
 	<span class="field-label">Scan label</span>
+
+	{#if mode === 'live'}
+		<!-- Stays mounted while the error is showing. A new video element cannot display the existing stream on iOS. -->
+		<div
+			class="viewfinder"
+			class:parked={phase === 'empty'}
+			data-testid="scan-viewfinder"
+			aria-hidden={phase === 'empty'}
+		>
+			<video bind:this={video} autoplay muted playsinline aria-label="Label camera"></video>
+			<div class="viewfinder-frame"></div>
+		</div>
+	{/if}
 
 	{#if phase === 'empty'}
 		<div class="confirm" data-testid="scan-empty">
@@ -198,12 +279,7 @@
 			<button class="button secondary" type="button" data-testid="scan-manual" onclick={onclose}>Enter manually</button>
 		</div>
 	{:else}
-		{#if mode === 'live'}
-			<div class="viewfinder" data-testid="scan-viewfinder">
-				<video bind:this={video} autoplay muted playsinline aria-label="Label camera"></video>
-				<div class="viewfinder-frame"></div>
-			</div>
-		{:else if phase !== 'opening'}
+		{#if mode !== 'live' && phase !== 'opening'}
 			<div class="confirm" data-testid="scan-fallback">
 				<p>{status}</p>
 			</div>

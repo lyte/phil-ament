@@ -41,3 +41,21 @@ export function cameraUnavailable(error: unknown) {
 	if (name === 'NotFoundError') return 'No camera was found. Take or choose a photo instead.';
 	return 'The camera is unavailable. Take or choose a photo instead.';
 }
+
+type VideoTrackLike = { readyState: string };
+type StoppableStream = { getTracks(): { stop(): void }[] };
+
+/** A stream can be shown again only while a video track is still live. */
+export function hasLiveVideoTrack(stream: { getVideoTracks(): VideoTrackLike[] } | null) {
+	return !!stream?.getVideoTracks().some((track) => track.readyState === 'live');
+}
+
+export function stopMediaStream(stream: StoppableStream | null) {
+	stream?.getTracks().forEach((track) => track.stop());
+}
+
+/** Hold `next` and stop `current` when it is a different stream, so a retry cannot leak a camera. */
+export function claimCameraStream<T extends StoppableStream>(current: T | null, next: T) {
+	if (current && current !== next) stopMediaStream(current);
+	return next;
+}
