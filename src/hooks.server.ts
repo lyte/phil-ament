@@ -14,13 +14,14 @@ const PUBLIC_EXACT = new Set([
 	'/sw.js',
 	'/logo-dark-on-light.svg',
 	'/logo-white-on-dark.svg',
-	'/icon.svg'
+	'/icon.svg',
+	'/share-image.jpg'
 ]);
 
 function isPublic(pathname: string) {
 	if (PUBLIC_EXACT.has(pathname)) return true;
 	if (pathname.startsWith('/_app/') || pathname.startsWith('/icons/') || pathname.startsWith('/ocr/')) return true;
-	return /\.(svg|png|webp|ico|webmanifest|css|js|map|woff2?)$/.test(pathname);
+	return /\.(svg|png|jpe?g|webp|ico|webmanifest|css|js|map|woff2?)$/.test(pathname);
 }
 
 function originAllowed(request: Request, url: URL) {

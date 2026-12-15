@@ -29,6 +29,18 @@ Updating is:
 docker compose pull && docker compose up -d
 ```
 
+## Link previews
+
+Pasting Phil-ament's address into a chat shows a preview card. The picture is served by Phil-ament itself, so the card works while this repository is private. On a home network you do not set anything. Phil-ament fills in the picture's address from the request.
+
+If a tunnel or reverse proxy gives the site its own public name, set `PUBLIC_URL` so the card uses that name. This is optional. In [`docker-compose.yml`](docker-compose.yml) the line is commented out:
+
+```yaml
+# - PUBLIC_URL=https://filament.example.com
+```
+
+Delete the `# ` and put your own address, with `https://` or `http://` and no slash at the end. Leave the line commented out if you only open Phil-ament at home, for example at `http://192.168.1.20:7720`. On CasaOS, add an environment variable named `PUBLIC_URL` in the same way, or leave it unset.
+
 ## What it does
 
 - Inventory list with search, material chips, plus/minus steppers, and an optional per-item Low flag (off unless you turn on tracking, then shown at 1 roll or fewer).

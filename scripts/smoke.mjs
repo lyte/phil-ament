@@ -15,7 +15,10 @@ const child = spawn(process.execPath, ['build/index.js'], {
 		DATABASE_PATH: path.join(dir, 'phil-ament.db'),
 		NODE_ENV: 'production',
 		PHILAMENT_RESET_AUTH: '0',
-		PHIL_DISABLE_LOGIN: '0'
+		PHIL_DISABLE_LOGIN: '0',
+		PUBLIC_URL: '',
+		PROTOCOL_HEADER: 'x-forwarded-proto',
+		HOST_HEADER: 'x-forwarded-host'
 	},
 	stdio: ['ignore', 'inherit', 'inherit']
 });
@@ -50,6 +53,35 @@ function sessionCookie(response) {
 function cookieIsSecure(response) {
 	const header = response.headers.get('set-cookie') ?? '';
 	return /(?:^|;)\s*secure(?:;|$)/i.test(header);
+}
+
+function metaContent(html, key) {
+	const pattern = new RegExp(
+		`<meta\\b(?=[^>]*\\b(?:property|name)=["']${key}["'])(?=[^>]*\\bcontent=["']([^"']*)["'])[^>]*>`,
+		'i'
+	);
+	return html.match(pattern)?.[1] ?? '';
+}
+
+function assertShareTags(html, pageUrl, imageUrl, where) {
+	const expected = {
+		'og:title': 'Phil-ament',
+		'og:description': 'Track your 3D printing filament inventory from your phone.',
+		'og:type': 'website',
+		'og:url': pageUrl,
+		'og:image': imageUrl,
+		'og:image:width': '1200',
+		'og:image:height': '630',
+		'og:image:type': 'image/jpeg',
+		'og:image:alt': 'Phil-ament: track your 3D printing filament inventory from your phone',
+		'twitter:card': 'summary_large_image',
+		'twitter:image': imageUrl,
+		'twitter:image:alt': 'Phil-ament: track your 3D printing filament inventory from your phone'
+	};
+	for (const [key, value] of Object.entries(expected)) {
+		const actual = metaContent(html, key);
+		if (actual !== value) fail(`${where} ${key}: expected ${value} got ${actual || '(missing)'}`);
+	}
 }
 
 async function checkLogin(base) {
@@ -121,6 +153,20 @@ async function checkLogin(base) {
 	if (!proxied.ok || !cookieIsSecure(proxied)) {
 		fail(`https proxy did not get a Secure cookie: ${proxied.status} ${proxied.headers.get('set-cookie')}`);
 	}
+
+	const lockedHome = await fetch(`${base}/`, { redirect: 'manual' });
+	if (lockedHome.status !== 303 || lockedHome.headers.get('location') !== '/login') {
+		fail(`home stayed open without a session: ${lockedHome.status}`);
+	}
+	const loginPage = await fetch(`${base}/login`, { redirect: 'manual' });
+	const loginHtml = await loginPage.text();
+	if (!loginPage.ok) fail(`login page was blocked: ${loginPage.status}`);
+	const loginOrigin = `https://127.0.0.1:${port}`;
+	assertShareTags(loginHtml, `${loginOrigin}/login`, `${loginOrigin}/share-image.jpg`, 'login');
+	const lockedImage = await fetch(`${base}/share-image.jpg`, { redirect: 'manual' });
+	if (lockedImage.status !== 200 || !lockedImage.headers.get('content-type')?.includes('image/jpeg')) {
+		fail(`share image required auth: ${lockedImage.status}`);
+	}
 }
 
 try {
@@ -172,6 +218,28 @@ try {
 	const home = await fetch(base);
 	const html = await home.text();
 	if (!home.ok || !html.includes('Phil-ament') || !html.includes('Add filament')) fail('home page failed');
+	const directOrigin = `https://127.0.0.1:${port}`;
+	assertShareTags(html, `${directOrigin}/`, `${directOrigin}/share-image.jpg`, 'home');
+
+	const forwarded = await fetch(base, {
+		headers: {
+			'x-forwarded-proto': 'https',
+			'x-forwarded-host': 'filament.example.com'
+		}
+	});
+	assertShareTags(
+		await forwarded.text(),
+		'https://filament.example.com/',
+		'https://filament.example.com/share-image.jpg',
+		'forwarded'
+	);
+
+	const image = await fetch(`${base}/share-image.jpg`);
+	const imageBytes = new Uint8Array(await image.arrayBuffer());
+	if (!image.ok || !image.headers.get('content-type')?.includes('image/jpeg')) {
+		fail(`share image failed: ${image.status} ${image.headers.get('content-type')}`);
+	}
+	if (imageBytes[0] !== 0xff || imageBytes[1] !== 0xd8) fail('share image is not a jpeg');
 
 	await checkLogin(base);
 	console.log('smoke ok');

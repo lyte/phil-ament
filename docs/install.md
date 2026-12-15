@@ -13,10 +13,14 @@ services:
       - ./data:/data
     environment:
       - TZ=America/Edmonton
+      # Optional. Public address used for chat link previews. Include
+      # https:// or http:// and leave off the trailing slash. Leave this
+      # commented out on a home network.
+      # - PUBLIC_URL=https://filament.example.com
     restart: unless-stopped
 ```
 
-Change `TZ` to your own timezone if you want. If 7720 is already in use, change the left-hand number in `ports:` to any free port. Leave `7730` as it is. That is the port inside the container.
+Change `TZ` to your own timezone if you want. `PUBLIC_URL` is optional. Set it only when a tunnel or reverse proxy gives Phil-ament a public name and a chat preview should use that name. Leave the line commented out on a home network. If 7720 is already in use, change the left-hand number in `ports:` to any free port. Leave `7730` as it is. That is the port inside the container.
 
 The image is built for 64-bit Intel/AMD (`linux/amd64`) and 64-bit ARM (`linux/arm64`), which covers a typical PC, a Synology, and a Raspberry Pi 4 or 5 running a 64-bit OS.
 
@@ -102,6 +106,10 @@ services:
     environment:
       - TZ=America/Edmonton
       - PORT=7730
+      # Optional. Public address used for chat link previews. Include
+      # https:// or http:// and leave off the trailing slash. Leave this
+      # commented out on a home network.
+      # - PUBLIC_URL=https://filament.example.com
     restart: unless-stopped
     x-casaos:
       envs:

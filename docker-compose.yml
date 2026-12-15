@@ -10,4 +10,8 @@ services:
       - ./data:/data
     environment:
       - TZ=America/Edmonton
+      # Optional. Public address used for chat link previews. Include
+      # https:// or http:// and leave off the trailing slash. Leave this
+      # commented out on a home network.
+      # - PUBLIC_URL=https://filament.example.com
     restart: unless-stopped
