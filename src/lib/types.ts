@@ -44,6 +44,7 @@ export type InventoryItem = {
 	materialFamily: MaterialFamily;
 	colorName: string;
 	hex: string;
+	multiColorHexes: string | null;
 	multiColorDirection: MultiColorDirection | null;
 	rollWeightG: number;
 	rollCount: number;

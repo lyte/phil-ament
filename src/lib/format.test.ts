@@ -59,18 +59,42 @@ describe('catalog ordering', () => {
 
 describe('inventory filters', () => {
 	const items = [
-		{ brandName: 'Bambu Lab', materialName: 'PLA Silk', materialFamily: 'pla' as const, colorName: 'Gold' },
-		{ brandName: 'Sunlu', materialName: 'PETG', materialFamily: 'petg' as const, colorName: 'Black' },
-		{ brandName: 'Polymaker', materialName: 'ASA', materialFamily: 'other' as const, colorName: 'White' }
+		{
+			brandName: 'Bambu Lab',
+			materialName: 'PLA Silk',
+			materialFamily: 'pla' as const,
+			colorName: 'Gold',
+			rollCount: 2,
+			lowStockTracking: false
+		},
+		{
+			brandName: 'Sunlu',
+			materialName: 'PETG',
+			materialFamily: 'petg' as const,
+			colorName: 'Black',
+			rollCount: 1,
+			lowStockTracking: true
+		},
+		{
+			brandName: 'Polymaker',
+			materialName: 'ASA',
+			materialFamily: 'other' as const,
+			colorName: 'White',
+			rollCount: 3,
+			lowStockTracking: false
+		}
 	];
 
 	it('offers family chips that are actually in the list', () => {
-		expect(materialChips(items).map((chip) => chip.label)).toEqual(['All', 'PLA', 'PETG', 'ASA']);
+		expect(materialChips(items).map((chip) => chip.label)).toEqual(['All', 'PLA', 'PETG', 'ASA', 'Low']);
+		expect(materialChips(items).map((chip) => chip.count)).toEqual([3, 1, 1, 1, 1]);
 	});
 
 	it('matches a family chip and a search across brand, type, and color', () => {
 		expect(matchesChip(items[0], 'pla')).toBe(true);
 		expect(matchesChip(items[2], 'name:ASA')).toBe(true);
+		expect(matchesChip(items[1], 'low')).toBe(true);
+		expect(matchesChip(items[0], 'low')).toBe(false);
 		expect(matchesSearch(items[0], 'gold')).toBe(true);
 		expect(matchesSearch(items[1], 'petg')).toBe(true);
 		expect(matchesSearch(items[1], 'bambu')).toBe(false);

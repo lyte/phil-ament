@@ -1,11 +1,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/stores';
 	import { applyAppearance } from '$lib/theme';
 	import Header from '$lib/components/Header.svelte';
+	import BottomNav from '$lib/components/BottomNav.svelte';
 	import UndoToast from '$lib/components/UndoToast.svelte';
 	import '../app.css';
 
 	let { data, children } = $props();
+
+	const path = $derived($page.url.pathname);
+	const showNav = $derived(path !== '/login' && !path.startsWith('/add') && !path.startsWith('/item/'));
+	const wide = $derived(path === '/');
 
 	onMount(() => {
 		applyAppearance(data.appearance);
@@ -44,8 +50,11 @@
 	<meta name="twitter:image:alt" content={shareAlt} />
 </svelte:head>
 
-<div class="app">
+<div class="app" class:with-nav={showNav} class:wide>
 	<Header />
 	{@render children()}
+	{#if showNav}
+		<BottomNav />
+	{/if}
 	<UndoToast />
 </div>

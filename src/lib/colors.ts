@@ -75,6 +75,15 @@ export function swatchBackground(hex: string, direction?: string | null) {
 	return `linear-gradient(135deg, ${stops})`;
 }
 
+export function colorStops(color: {
+	hex: string;
+	multiColorHexes?: string | null;
+}) {
+	const listed = color.multiColorHexes?.trim();
+	const stops = parseHexList(listed || color.hex);
+	return stops.length ? stops : ['#888888'];
+}
+
 export function colorBackground(color: {
 	hex: string;
 	multiColorHexes?: string | null;

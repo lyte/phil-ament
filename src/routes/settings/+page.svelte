@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import { colorBackground } from '$lib/colors';
+	import { onMount } from 'svelte';
+	import Swatch from '$lib/components/Swatch.svelte';
 	import { summaryLine } from '$lib/format';
 	import type { ImportPreview } from '$lib/import-file';
 	import { applyAppearance } from '$lib/theme';
@@ -27,6 +28,12 @@
 
 	$effect(() => {
 		authDraft = data.authEnabled;
+	});
+
+	onMount(() => {
+		if (location.hash === '#import-export') {
+			document.getElementById('import-export')?.scrollIntoView({ block: 'start' });
+		}
 	});
 
 	async function patch(body: Record<string, unknown>) {
@@ -221,7 +228,7 @@
 		{/if}
 	</section>
 
-	<section class="panel" data-testid="import-export">
+	<section class="panel" id="import-export" data-testid="import-export">
 		<h2>Import and export</h2>
 		<p class="hint">Import a Phil-ament CSV or JSON file, or a Spoolman export of spools or filaments.</p>
 		<div class="actions">
@@ -260,7 +267,7 @@
 					<ul class="import-samples">
 						{#each preview.samples as sample}
 							<li class="import-sample">
-								<span class="dot" style:background={colorBackground(sample)}></span>
+								<Swatch hex={sample.hex} multiColorDirection={sample.multiColorDirection} materialName={sample.material} colorName={sample.color} size={28} />
 								<span class="text">
 									<span class="title">{sample.color}</span>
 									<span class="row-meta">

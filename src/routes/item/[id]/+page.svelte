@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import RollGauge from '$lib/components/RollGauge.svelte';
 	import Stepper from '$lib/components/Stepper.svelte';
-	import { colorBackground } from '$lib/colors';
-	import { hotEndLabel, weightLabel } from '$lib/format';
+	import Swatch from '$lib/components/Swatch.svelte';
+	import { colorStops } from '$lib/colors';
+	import { hotEndLabel, isLow } from '$lib/format';
 	import { offerUndo } from '$lib/undo';
 
 	let { data } = $props();
@@ -20,6 +22,10 @@
 	});
 
 	const hotEnd = $derived(hotEndLabel(data.item));
+	const low = $derived(isLow({ rollCount, lowStockTracking }));
+	const stops = $derived(colorStops(data.item));
+	const hexLabel = $derived(stops.length === 1 ? stops[0] : stops.join(' '));
+	const kg = $derived((rollCount * (data.item.rollWeightG / 1000)).toFixed(1));
 
 	async function save() {
 		saving = true;
@@ -64,12 +70,54 @@
 
 <main class="main plain">
 	<div class="hero">
-		<span class="dot dot-xl" style:background={colorBackground(data.item)}></span>
+		<RollGauge wide rolls={rollCount} {low}>
+			<Swatch
+				wide
+				hex={data.item.hex}
+				multiColorHexes={data.item.multiColorHexes}
+				multiColorDirection={data.item.multiColorDirection}
+				materialName={data.item.materialName}
+				colorName={data.item.colorName}
+				label={data.item.colorName}
+			/>
+		</RollGauge>
 		<h1>{data.item.colorName}</h1>
 		<p class="sub">
-			{data.item.brandName} · {data.item.materialName} · {weightLabel(data.item.rollWeightG)}
+			{data.item.brandName} · {data.item.materialName} · 1 kg rolls
 		</p>
-		{#if hotEnd}<p class="hotend" data-testid="hot-end">Hot end {hotEnd}</p>{/if}
+		<div class="hero-tags">
+			<span class="pill cyan"><i></i>IN STOCK · {rollCount} {rollCount === 1 ? 'ROLL' : 'ROLLS'}</span>
+			{#if lowStockTracking}
+				<span class="pill amber"><i></i>LOW AT ≤ 1</span>
+			{/if}
+		</div>
+	</div>
+
+	<div class="specs">
+		<div class="tile">
+			<div class="k">Hot end</div>
+			<div class="v" data-testid="hot-end">{hotEnd ?? '—'}{#if hotEnd}<small></small>{/if}</div>
+		</div>
+		<div class="tile">
+			<div class="k">Color</div>
+			<div class="v">
+				<span class="color-chip">
+					<Swatch
+						hex={data.item.hex}
+						multiColorHexes={data.item.multiColorHexes}
+						multiColorDirection={data.item.multiColorDirection}
+						materialName={data.item.materialName}
+						colorName={data.item.colorName}
+						size={16}
+					/>
+				</span>
+				{hexLabel}
+			</div>
+		</div>
+		<div class="tile">
+			<div class="k">Total on hand</div>
+			<div class="v">{kg}<small>kg</small></div>
+		</div>
 	</div>
 
 	<form
@@ -79,13 +127,16 @@
 			save();
 		}}
 	>
-		<div class="field">
-			<span class="field-label">Rolls on hand</span>
+		<div class="panel rolls-panel">
+			<div>
+				<div class="k">Rolls on hand</div>
+				<p class="hint">Whole 1 kg rolls</p>
+			</div>
 			<Stepper size="lg" value={rollCount} onchange={(next) => (rollCount = next)} />
 		</div>
-		<div class="switch-row">
+		<div class="panel switch-panel">
 			<div>
-				<span class="field-label">Low inventory tracking</span>
+				<span class="lbl2">Low inventory tracking</span>
 				<p class="hint">Show Low on the list when this filament is down to 1 roll.</p>
 			</div>
 			<button
@@ -100,17 +151,11 @@
 				<span></span>
 			</button>
 		</div>
-		<label class="field">
-			<span class="field-label">Notes</span>
+		<label class="panel field">
+			<span class="lbl2">Notes</span>
 			<textarea class="notes" bind:value={notes} maxlength="2000" placeholder="Optional notes"></textarea>
 		</label>
 		{#if error}<p class="error">{error}</p>{/if}
-		<button class="button" type="submit" data-testid="save-item" disabled={saving}>
-			{saving ? 'Saving…' : 'Save'}
-		</button>
-	</form>
-
-	<div class="actions" style="margin-top: 12px;">
 		{#if confirming}
 			<div class="confirm">
 				<p>Delete this filament? You can undo it for a few seconds.</p>
@@ -120,7 +165,23 @@
 				</div>
 			</div>
 		{:else}
-			<button class="danger" type="button" onclick={() => (confirming = true)}>Delete item</button>
+			<div class="save-row">
+				<button class="button with-icon" type="submit" data-testid="save-item" disabled={saving}>
+					{#if !saving}
+						<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M20 6 9 17l-5-5" />
+						</svg>
+					{/if}
+					{saving ? 'Saving…' : 'Save'}
+				</button>
+				<button class="icon-danger" type="button" aria-label="Delete item" onclick={() => (confirming = true)}>
+					<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M3 6h18" />
+						<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+						<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+					</svg>
+				</button>
+			</div>
 		{/if}
-	</div>
+	</form>
 </main>

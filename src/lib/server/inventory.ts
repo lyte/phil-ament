@@ -16,6 +16,7 @@ type Row = {
 	materialFamily: MaterialFamily;
 	colorName: string;
 	hex: string;
+	multiColorHexes: string | null;
 	multiColorDirection: string | null;
 	rollWeightG: number;
 	rollCount: number;
@@ -39,6 +40,7 @@ const SELECT = `
 		m.family as materialFamily,
 		c.name as colorName,
 		c.hex as hex,
+		c.multi_color_hexes as multiColorHexes,
 		c.multi_color_direction as multiColorDirection,
 		i.roll_weight_g as rollWeightG,
 		i.roll_count as rollCount,

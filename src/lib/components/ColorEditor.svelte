@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { directionForKind, storedColorFields, swatchBackground, type ColorKind } from '$lib/colors';
+	import Swatch from '$lib/components/Swatch.svelte';
+	import { directionForKind, storedColorFields, type ColorKind } from '$lib/colors';
 
 	type Props = {
 		mode: 'create' | 'edit';
@@ -28,7 +29,8 @@
 	let drafts = $state(untrack(() => initialStops.map((stop) => stop.toUpperCase())));
 	let localError = $state('');
 
-	const preview = $derived(swatchBackground(stops.join(','), directionForKind(kind)));
+	const previewHex = $derived(stops.join(','));
+	const previewDirection = $derived(directionForKind(kind));
 	const shownError = $derived(localError || error);
 
 	function setKind(next: ColorKind) {
@@ -125,7 +127,9 @@
 	</div>
 
 	<div class="color-preview">
-		<span class="dot dot-preview" data-testid="color-preview" style:background={preview}></span>
+		<span data-testid="color-preview">
+			<Swatch hex={previewHex} multiColorHexes={kind === 'solid' ? null : previewHex} multiColorDirection={previewDirection} size={72} />
+		</span>
 		{#if name.trim()}<span class="hint">{name.trim()}</span>{/if}
 	</div>
 
