@@ -120,6 +120,7 @@
 			<path d={banner.path} fill="none" stroke="rgba(148,180,220,0.16)" stroke-width={2.4 * banner.k} stroke-linejoin="round" />
 			{#if frac > 0.001}
 				<path
+					class="gauge-glow"
 					d={banner.path}
 					fill="none"
 					stroke={stroke}
@@ -175,6 +176,7 @@
 			<path d={square.path} fill="none" stroke="rgba(148,180,220,0.16)" stroke-width="2.4" stroke-linejoin="round" />
 			{#if frac > 0.001}
 				<path
+					class="gauge-glow"
 					d={square.path}
 					fill="none"
 					stroke={stroke}

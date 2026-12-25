@@ -25,6 +25,14 @@
 	--low-amber: #d97706;
 	--low-bg: rgb(217 119 6 / 0.12);
 	--gauge: #3d4c60;
+	--bar-pla: #0284c7;
+	--bar-petg: #059669;
+	--bar-tpu: #7c3aed;
+	--bar-abs: #4f46e5;
+	--bar-asa: #0e7490;
+	--bar-pa: #4338ca;
+	--bar-pc: #475569;
+	--bar-other: #64748b;
 	--danger: #b42318;
 	--soft: rgb(12 18 32 / 0.06);
 	--paper: var(--obsidian);
@@ -52,6 +60,14 @@ html.dark {
 	--low-amber: #f59e0b;
 	--low-bg: rgb(245 158 11 / 0.1);
 	--gauge: #c2ccd9;
+	--bar-pla: #38bdf8;
+	--bar-petg: #34d399;
+	--bar-tpu: #a78bfa;
+	--bar-abs: #818cf8;
+	--bar-asa: #67e8f9;
+	--bar-pa: #a5b4fc;
+	--bar-pc: #94a3b8;
+	--bar-other: #64748b;
 	--danger: #f87171;
 	--soft: rgb(140 190 240 / 0.08);
 	--shadow: 0 16px 40px rgb(0 0 0 / 0.55);
@@ -379,6 +395,9 @@ html.dark .logo-light { display: none; }
 .roll-gauge.wide .gauge-swatch {
 	inset: 17%;
 }
+html:not(.dark) .gauge-glow { display: none; }
+html:not(.dark) .swatch-tile { filter: none !important; }
+html:not(.dark) .family-bar .bar > div { box-shadow: none !important; }
 
 .row-text { min-width: 0; }
 .row-title, .swatch-name {
