@@ -91,6 +91,7 @@ it('stores a custom gradient on the brand and material, then edits it', () => {
 		rollCount: 2
 	});
 	expect(added.item.multiColorDirection).toBe('longitudinal');
+	expect(added.item.multiColorHexes).toBe('#E23B3B,#F0B429,#2F6FED');
 	expect(swatchBackground(added.item.hex, added.item.multiColorDirection)).toBe(
 		'linear-gradient(135deg, #E23B3B, #F0B429, #2F6FED)'
 	);

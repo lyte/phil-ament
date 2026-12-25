@@ -12,6 +12,6 @@ export function applyAppearance(appearance: Appearance) {
 	document.documentElement.dataset.theme = appearance;
 	document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
 	const themeColor = document.querySelector('meta[name="theme-color"]');
-	themeColor?.setAttribute('content', dark ? '#141311' : '#f4f1eb');
+	themeColor?.setAttribute('content', dark ? '#060A13' : '#E8EEF4');
 	localStorage.setItem(THEME_STORAGE_KEY, appearance);
 }

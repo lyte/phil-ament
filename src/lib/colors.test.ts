@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	colorBackground,
+	colorStops,
 	colorKind,
 	kindOfColor,
 	normalizeStop,
@@ -43,6 +44,15 @@ describe('swatch backgrounds', () => {
 				multiColorDirection: 'longitudinal'
 			})
 		).toBe('linear-gradient(135deg, #111111, #222222)');
+	});
+
+	it('reads every stop for square and banner swatches', () => {
+		expect(colorStops({ hex: '#CBC6B8' })).toEqual(['#CBC6B8']);
+		expect(colorStops({ hex: '#111111', multiColorHexes: '#E23B3B,#F0B429,#2F6FED' })).toEqual([
+			'#E23B3B',
+			'#F0B429',
+			'#2F6FED'
+		]);
 	});
 });
 

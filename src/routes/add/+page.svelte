@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { tick } from 'svelte';
+	import { page } from '$app/stores';
+	import { onMount, tick } from 'svelte';
 	import type { Component } from 'svelte';
 	import ColorEditor from '$lib/components/ColorEditor.svelte';
 	import Stepper from '$lib/components/Stepper.svelte';
-	import { colorBackground, kindOfColor, parseHexList, type ColorKind } from '$lib/colors';
+	import Swatch from '$lib/components/Swatch.svelte';
+	import { kindOfColor, parseHexList, type ColorKind } from '$lib/colors';
 	import { matchesColorName } from '$lib/filters';
 	import { sampleSpoolColors } from '$lib/sample-colors';
 	import { cameraBlock, cameraUnavailable, openRearCamera } from '$lib/scan/camera';
@@ -51,6 +53,10 @@
 		materialId = data.materialId;
 		materials = data.materials;
 		colors = data.colors;
+	});
+
+	onMount(() => {
+		if ($page.url.searchParams.get('scan') === '1') void openScan();
 	});
 
 	async function loadBrand(nextBrand: number, preferredMaterial?: number | null) {
@@ -289,7 +295,7 @@
 	<title>Add filament · Phil-ament</title>
 </svelte:head>
 
-<main class="main" class:plain={editor != null || scanOpen}>
+<main class="main add-main" class:plain={editor != null || scanOpen}>
 	{#if scanOpen && ScanView}
 		<ScanView stream={scanStream} unavailable={scanUnavailable} onclose={closeScan} onmatched={onScanMatched} />
 	{:else}
@@ -301,20 +307,30 @@
 		}}
 	>
 		{#if !editor}
-			<button type="button" class="button scan-label with-icon" data-testid="scan-label" onclick={openScan}>
-				<svg viewBox="0 0 24 24" aria-hidden="true">
-					<path
-						d="M4 8.5 H7.2 L8.6 6.5 H15.4 L16.8 8.5 H20 V18 H4 Z"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linejoin="round"
-						stroke-linecap="round"
-					/>
-					<circle cx="12" cy="13" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8" />
-				</svg>
-				Scan label
+			<button type="button" class="button scan-label" data-testid="scan-label" onclick={openScan}>
+				<span class="scan-icon">
+					<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M3 7V5a2 2 0 0 1 2-2h2" />
+						<path d="M17 3h2a2 2 0 0 1 2 2v2" />
+						<path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+						<path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+						<path d="M7 8v8" />
+						<path d="M10 8v8" />
+						<path d="M13 8v8" />
+						<path d="M17 8v8" />
+					</svg>
+				</span>
+				<span class="scan-copy">
+					<b>Scan label</b>
+					<span>Reads the code, then the printed name</span>
+				</span>
+				<span class="scan-arr" aria-hidden="true">
+					<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+						<path d="m9 18 6-6-6-6" />
+					</svg>
+				</span>
 			</button>
+			<div class="or-line">Or enter manually</div>
 		{/if}
 
 		{#if readText}
@@ -464,9 +480,23 @@
 										pendingDelete = null;
 									}}
 								>
-									<span class="dot dot-lg" style:background={colorBackground(color)}></span>
+									<Swatch
+										hex={color.hex}
+										multiColorHexes={color.multiColorHexes}
+										multiColorDirection={color.multiColorDirection}
+										materialName={materials.find((material) => material.id === materialId)?.name ?? ''}
+										colorName={color.name}
+										size={40}
+									/>
 									<span class="swatch-name">{color.name}</span>
 									{#if color.isCustom}<span class="swatch-tag">Custom</span>{/if}
+									{#if colorId === color.id}
+										<span class="swatch-check" aria-hidden="true">
+											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+												<path d="M20 6 9 17l-5-5" />
+											</svg>
+										</span>
+									{/if}
 								</button>
 							{/each}
 						</div>
@@ -490,43 +520,40 @@
 			{/if}
 		</div>
 
-		<div class="field">
-			<span class="field-label">Rolls</span>
-			<Stepper size="lg" min={1} value={rollCount} onchange={(next) => (rollCount = next)} />
-		</div>
-
-		<div class="switch-row">
-			<div>
-				<span class="field-label">Low inventory tracking</span>
-				<p class="hint">Flag this filament at 1 roll or fewer.</p>
+		<div class="add-row">
+			<div class="panel rolls-panel">
+				<div>
+					<div class="k">Rolls</div>
+					<p class="hint">1 kg each</p>
+				</div>
+				<Stepper min={1} value={rollCount} onchange={(next) => (rollCount = next)} />
 			</div>
-			<button
-				type="button"
-				class="switch"
-				role="switch"
-				data-testid="low-tracking"
-				aria-checked={lowStockTracking}
-				aria-label="Low inventory tracking"
-				onclick={() => (lowStockTracking = !lowStockTracking)}
-			>
-				<span></span>
-			</button>
+			<div class="panel tog">
+				<span class="k">Low alert</span>
+				<button
+					type="button"
+					class="switch"
+					role="switch"
+					data-testid="low-tracking"
+					aria-checked={lowStockTracking}
+					aria-label="Low inventory tracking"
+					onclick={() => (lowStockTracking = !lowStockTracking)}
+				>
+					<span></span>
+				</button>
+			</div>
 		</div>
+		{#if !editor}
+			<button
+				class="button"
+				type="submit"
+				data-testid="add-submit"
+				disabled={saving || colorId == null}
+			>
+				{saving ? 'Adding…' : colorId == null ? 'Choose a color' : 'Add to inventory'}
+			</button>
+			<p class="hint add-hint">If this filament is already in your inventory, the new rolls are added to its count.</p>
+		{/if}
 	</form>
 	{/if}
 </main>
-
-{#if !editor && !scanOpen}
-	<div class="dock">
-		<button
-			class="button"
-			type="button"
-			data-testid="add-submit"
-			disabled={saving || colorId == null}
-			onclick={add}
-		>
-			{saving ? 'Adding…' : colorId == null ? 'Choose a color' : 'Add to inventory'}
-		</button>
-		<p class="hint">If this filament is already in your inventory, the new rolls are added to its count.</p>
-	</div>
-{/if}
